@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# VS Code
+.vscode/
+
+# Docker
+*.session.sql
+
+# Base de datos local
+*.mdf
+*.ldf
+
+# Python
+__pycache__/
+*.pyc

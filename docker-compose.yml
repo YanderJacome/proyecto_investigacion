@@ -1,0 +1,54 @@
+# ==============================================================
+# docker-compose.yml — Versión 1: catálogos del módulo Investigación
+#
+# Tres servicios:
+#   1. sqlserver       — el motor SQL Server 2022 (edición Developer)
+#   2. sqlserver-init  — crea la base y corre el script UNA vez
+#   3. api-investigacion — se añade en la Fase 7
+#
+# name: mi_v1_catalogos — le da un nombre propio al proyecto de Docker
+# para que no choque con otros que estén corriendo en la misma máquina.
+# ==============================================================
+
+name: mi_v1_catalogos
+
+services:
+
+  # ------------------------------------------------------------
+  # SQL Server 2022 — el motor de base de datos
+  # ------------------------------------------------------------
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver_investigacion
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Aplicacionweb123!"
+      MSSQL_PID: "Developer"
+    ports:
+      - "11470:1433"
+    volumes:
+      - mssqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  # ------------------------------------------------------------
+  # Inicializador — crea la base y corre el script una sola vez
+  # ------------------------------------------------------------
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver_init_investigacion
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "Aplicacionweb123!"
+    volumes:
+      - ./db:/scripts:ro
+    command: /bin/bash /scripts/init.sh
+
+volumes:
+  mssqldata:
