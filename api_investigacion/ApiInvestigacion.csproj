@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Propiedades del proyecto: .NET 10, nullable habilitado, C# moderno -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ApiInvestigacion</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Los TRES paquetes permitidos por el Artículo 2. Ninguno más. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Dapper" Version="2.1.35" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+  <!-- Excluimos la carpeta pruebas/ para que no se compile dentro de la API.
+       Sin esto, el repositorio falso de las pruebas terminaría publicado. -->
+  <ItemGroup>
+    <Compile Remove="pruebas/**" />
+    <Content Remove="pruebas/**" />
+    <None Remove="pruebas/**" />
+  </ItemGroup>
+
+</Project>
