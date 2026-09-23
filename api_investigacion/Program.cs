@@ -1,36 +1,79 @@
-// ============================================================================
-// Program.cs — Punto de entrada de la API de Investigación
-//
-// Fase 1: el proyecto arranca y responde el diagnóstico GET /.
-// En la Fase 6 este archivo crece con el ensamblador (DI) y los controladores.
-// ============================================================================
+using ApiInvestigacion.Repositorios;
+using ApiInvestigacion.Servicios;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// La API escucha en el puerto 8070 (tanto en local como dentro de Docker).
-// 0.0.0.0 permite que sea accesible desde fuera del contenedor.
 builder.WebHost.UseUrls("http://0.0.0.0:8070");
 
-// Registramos el soporte para controladores con atributos ([ApiController], [HttpGet]...).
-// En la Fase 6 se agregan los 6 controladores reales.
-builder.Services.AddControllers();
+// ---------------------------------------------------------------------------
+// La cadena de conexión viene de appsettings.json (o de la variable de
+// entorno ConnectionStrings__SqlServer cuando corre dentro de Docker).
+// ---------------------------------------------------------------------------
+var cadenaConexion = builder.Configuration.GetConnectionString("SqlServer")
+    ?? throw new InvalidOperationException("Falta la cadena de conexión 'SqlServer'.");
 
-// Registramos los servicios que necesita Swagger para generar la documentación.
+// ---------------------------------------------------------------------------
+// EL ENSAMBLADOR: el único lugar donde una clase concreta aparece junto a su
+// interfaz. Todo lo demás recibe interfaces por constructor.
+// ---------------------------------------------------------------------------
+
+// Repositorios (6) — reciben la cadena de conexión por constructor
+builder.Services.AddScoped<IRepositorioAreaConocimiento>(
+    _ => new RepositorioAreaConocimientoSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioObjetivoDesarrollo>(
+    _ => new RepositorioObjetivoDesarrolloSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioAreaAplicacion>(
+    _ => new RepositorioAreaAplicacionSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioTerminoClave>(
+    _ => new RepositorioTerminoClaveSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioUniversidad>(
+    _ => new RepositorioUniversidadSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioLineaInvestigacion>(
+    _ => new RepositorioLineaInvestigacionSqlServer(cadenaConexion));
+
+// Servicios (6) — reciben la interfaz del repositorio por constructor
+builder.Services.AddScoped<IServicioAreaConocimiento, ServicioAreaConocimiento>();
+builder.Services.AddScoped<IServicioObjetivoDesarrollo, ServicioObjetivoDesarrollo>();
+builder.Services.AddScoped<IServicioAreaAplicacion, ServicioAreaAplicacion>();
+builder.Services.AddScoped<IServicioTerminoClave, ServicioTerminoClave>();
+builder.Services.AddScoped<IServicioUniversidad, ServicioUniversidad>();
+builder.Services.AddScoped<IServicioLineaInvestigacion, ServicioLineaInvestigacion>();
+
+// Controladores y Swagger
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Construimos la aplicación con todo lo registrado arriba.
+// ---------------------------------------------------------------------------
+// El 422 no sale solo: ASP.NET responde 400 con otro formato por defecto.
+// Aquí lo reemplazamos para cumplir el contrato al pie de la letra.
+// ---------------------------------------------------------------------------
+builder.Services.Configure<ApiBehaviorOptions>(opciones =>
+{
+    opciones.InvalidModelStateResponseFactory = contexto =>
+    {
+        var errores = contexto.ModelState
+            .Where(e => e.Value?.Errors.Count > 0)
+            .SelectMany(e => e.Value!.Errors.Select(x => x.ErrorMessage))
+            .ToList();
+
+        return new ObjectResult(new
+        {
+            estado = 422,
+            mensaje = "Datos inválidos.",
+            errores
+        })
+        { StatusCode = 422 };
+    };
+});
+
 var app = builder.Build();
 
-// Habilitamos Swagger en /swagger: la documentación interactiva de la API.
 app.UseSwagger();
 app.UseSwaggerUI();
-
-// Mapeamos los controladores (todavía no hay ninguno, pero queda listo).
 app.MapControllers();
 
-// Endpoint de diagnóstico: GET / responde siempre aunque la base esté caída.
-// Es la primera comprobación del smoke test de 7_quickstart.md.
 app.MapGet("/", () => new
 {
     mensaje = "API Investigación — catálogos del módulo",
@@ -38,5 +81,4 @@ app.MapGet("/", () => new
     contratos = "/swagger"
 });
 
-// Arrancamos la API.
 app.Run();
