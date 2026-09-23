@@ -1,0 +1,288 @@
+@page "/areas-de-conocimiento"
+@using FrontInvestigacion.Servicios
+@inject ServicioAreaConocimiento Servicio
+
+<h2>Áreas de conocimiento</h2>
+<button class="boton boton-primario" @onclick="() => contador++">Clic: @contador</button>
+@if (cargando)
+{
+    <p class="cargando">Cargando el catálogo…</p>
+}
+else
+{
+    @* ==================== Alertas ==================== *@
+    @if (errores.Count > 0)
+    {
+        <div class="alerta alerta-error">
+            <strong>No se pudo guardar:</strong>
+            <ul>
+                @foreach (var e in errores) { <li>@e</li> }
+            </ul>
+        </div>
+    }
+
+    @if (mensajeExito is not null)
+    {
+        <div class="alerta alerta-exito">@mensajeExito</div>
+    }
+
+    @* ==================== Barra de acciones ==================== *@
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count áreas en el catálogo</span>
+        @if (!editando && !creando)
+        {
+            <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button>
+        }
+    </div>
+
+    @* ==================== Formulario (crear o editar) ==================== *@
+    @if (creando || editando)
+    {
+        <div class="formulario">
+            <h3>@(creando ? "Agregar área de conocimiento" : "Editar área de conocimiento")</h3>
+
+            <div class="campo">
+                <label>Código<span class="obligatorio">*</span></label>
+                <input @bind="form.Id" disabled="@editando" maxlength="6" />
+            </div>
+            <div class="campo">
+                <label>Gran área<span class="obligatorio">*</span></label>
+                <input @bind="form.GranArea" maxlength="60" />
+            </div>
+            <div class="campo">
+                <label>Área<span class="obligatorio">*</span></label>
+                <input @bind="form.Area" maxlength="60" />
+            </div>
+            <div class="campo">
+                <label>Disciplina<span class="obligatorio">*</span></label>
+                <input @bind="form.Disciplina" maxlength="150" />
+            </div>
+
+            <div class="botones-formulario">
+                @if (creando)
+                {
+                    <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">
+                        @(guardando ? "Guardando…" : "Agregar la ficha")
+                    </button>
+                }
+                else
+                {
+                    <button class="boton boton-exito" @onclick="GuardarCompleto" disabled="@guardando">
+                        @(guardando ? "Guardando…" : "Guardar la ficha completa")
+                    </button>
+                    <button class="boton boton-primario" @onclick="GuardarParcial" disabled="@guardando">
+                        Guardar solo lo que cambié
+                    </button>
+                }
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @* ==================== Confirmación de retirar ==================== *@
+    @if (idARetirar is not null)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar el área <strong>@idARetirar</strong> del catálogo?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="() => idARetirar = null">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @* ==================== Tabla o estado vacío ==================== *@
+    @if (filas.Count == 0)
+    {
+        <div class="estado-vacio">
+            <p>El catálogo está vacío.</p>
+            <p class="texto-pequeno">Use el botón "Agregar" para crear la primera ficha.</p>
+        </div>
+    }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Gran área</th>
+                    <th>Área</th>
+                    <th>Disciplina</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@f.Id</td>
+                        <td>@f.GranArea</td>
+                        <td>@f.Area</td>
+                        <td>@f.Disciplina</td>
+                        <td class="acciones">
+                            <button class="boton boton-primario boton-pequeno" @onclick="() => AbrirEditar(f)">Editar</button>
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => idARetirar = f.Id">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private int contador = 0;
+    private List<ServicioAreaConocimiento.AreaConocimiento> filas = new();
+    private ServicioAreaConocimiento.AreaConocimiento form = new();
+    private bool cargando = true;
+    private bool creando = false;
+    private bool editando = false;
+    private bool guardando = false;
+    private string? mensajeExito;
+    private List<string> errores = new();
+    private string? idARetirar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarFilas();
+        cargando = false;
+    }
+
+    private async Task CargarFilas()
+    {
+        var r = await Servicio.ListarAsync();
+        if (r.Ok && r.Datos is not null)
+        {
+            filas = r.Datos;
+        }
+        else
+        {
+            errores = r.Errores;
+        }
+    }
+
+    private void LimpiarMensajes()
+    {
+        errores = new();
+        mensajeExito = null;
+    }
+
+    private void AbrirCrear()
+    {
+        LimpiarMensajes();
+        form = new();
+        creando = true;
+        editando = false;
+    }
+
+    private void AbrirEditar(ServicioAreaConocimiento.AreaConocimiento f)
+    {
+        LimpiarMensajes();
+        // Copiamos a un nuevo objeto para no modificar la fila hasta guardar
+        form = new()
+        {
+            Id = f.Id,
+            GranArea = f.GranArea,
+            Area = f.Area,
+            Disciplina = f.Disciplina
+        };
+        editando = true;
+        creando = false;
+    }
+
+    private void Cancelar()
+    {
+        creando = false;
+        editando = false;
+        LimpiarMensajes();
+    }
+
+    private async Task GuardarCrear()
+    {
+        LimpiarMensajes();
+        guardando = true;
+        var r = await Servicio.CrearAsync(form);
+        guardando = false;
+
+        if (r.Ok)
+        {
+            mensajeExito = "Área de conocimiento creada exitosamente.";
+            creando = false;
+            await CargarFilas();
+        }
+        else
+        {
+            errores = r.Errores;
+            // El formulario conserva lo que el usuario escribió
+        }
+    }
+
+    private async Task GuardarCompleto()
+    {
+        LimpiarMensajes();
+        guardando = true;
+        var r = await Servicio.ReemplazarAsync(form.Id, new()
+        {
+            Id = form.Id,
+            GranArea = form.GranArea,
+            Area = form.Area,
+            Disciplina = form.Disciplina
+        });
+        guardando = false;
+
+        if (r.Ok)
+        {
+            mensajeExito = "Área de conocimiento reemplazada.";
+            editando = false;
+            await CargarFilas();
+        }
+        else
+        {
+            errores = r.Errores;
+        }
+    }
+
+    private async Task GuardarParcial()
+    {
+        LimpiarMensajes();
+        guardando = true;
+
+        // Solo enviamos los campos que tienen valor (los demás no se tocan)
+        var cambios = new Dictionary<string, object?>();
+        if (!string.IsNullOrWhiteSpace(form.GranArea)) cambios["granArea"] = form.GranArea;
+        if (!string.IsNullOrWhiteSpace(form.Area)) cambios["area"] = form.Area;
+        if (!string.IsNullOrWhiteSpace(form.Disciplina)) cambios["disciplina"] = form.Disciplina;
+
+        var r = await Servicio.ActualizarParcialAsync(form.Id, cambios);
+        guardando = false;
+
+        if (r.Ok)
+        {
+            mensajeExito = "Área de conocimiento actualizada.";
+            editando = false;
+            await CargarFilas();
+        }
+        else
+        {
+            errores = r.Errores;
+        }
+    }
+
+    private async Task ConfirmarRetirar()
+    {
+        if (idARetirar is null) return;
+        LimpiarMensajes();
+        var r = await Servicio.EliminarAsync(idARetirar);
+        idARetirar = null;
+
+        if (r.Ok)
+        {
+            mensajeExito = "Área de conocimiento retirada.";
+            await CargarFilas();
+        }
+        else
+        {
+            errores = r.Errores;
+        }
+    }
+}

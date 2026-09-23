@@ -1,0 +1,293 @@
+/* ============================================================
+   Estilos escritos a mano — sin Bootstrap ni CDN.
+   Un front que necesita internet para verse bien no arranca
+   en un salón sin red.
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    margin: 0;
+    color: #333;
+    background-color: #f5f5f5;
+}
+
+.pagina {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+        "menu contenido"
+        "menu pie";
+    min-height: 100vh;
+}
+
+/* ============================================================
+   MENÚ
+   ============================================================ */
+.menu {
+    grid-area: menu;
+    background-color: #2c3e50;
+    color: white;
+    padding: 20px;
+}
+
+.menu-titulo {
+    font-size: 1.4em;
+    margin: 0 0 20px 0;
+    border-bottom: 2px solid #34495e;
+    padding-bottom: 10px;
+}
+
+.menu ul { list-style: none; padding: 0; margin: 0; }
+.menu li { margin-bottom: 8px; }
+.menu a {
+    color: #ecf0f1;
+    text-decoration: none;
+    display: block;
+    padding: 8px 10px;
+    border-radius: 4px;
+    transition: background-color 0.15s;
+}
+.menu a:hover { background-color: #34495e; }
+.menu a.active { background-color: #3498db; }
+
+/* ============================================================
+   CONTENIDO
+   ============================================================ */
+.contenido {
+    grid-area: contenido;
+    padding: 30px;
+    max-width: 1200px;
+}
+
+.pie {
+    grid-area: pie;
+    background-color: #ecf0f1;
+    padding: 15px 30px;
+    text-align: center;
+    color: #7f8c8d;
+    font-size: 0.9em;
+}
+
+h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+h3 { color: #27ae60; }
+
+.nota {
+    background-color: #fef9e7;
+    border-left: 4px solid #f39c12;
+    padding: 10px 15px;
+    border-radius: 0 4px 4px 0;
+}
+
+/* ============================================================
+   BARRA DE ACCIONES (título + botón "Agregar")
+   ============================================================ */
+.barra-acciones {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.barra-acciones h2 { margin: 0; border: none; padding: 0; }
+
+/* ============================================================
+   TABLA
+   ============================================================ */
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.tabla th {
+    background-color: #34495e;
+    color: white;
+    text-align: left;
+    padding: 12px 15px;
+    font-weight: 600;
+    font-size: 0.9em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.tabla td {
+    padding: 10px 15px;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.tabla tr:hover { background-color: #f8f9fa; }
+.tabla tr:last-child td { border-bottom: none; }
+
+.tabla .acciones {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* ============================================================
+   FORMULARIO
+   ============================================================ */
+.formulario {
+    background-color: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    max-width: 600px;
+}
+
+.formulario h3 {
+    margin-top: 0;
+    color: #2c3e50;
+    border-bottom: 1px solid #ecf0f1;
+    padding-bottom: 10px;
+}
+
+.campo {
+    margin-bottom: 15px;
+}
+
+.campo label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #34495e;
+    font-size: 0.9em;
+}
+
+.campo input,
+.campo textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #bdc3c7;
+    border-radius: 4px;
+    font-size: 1em;
+    font-family: inherit;
+}
+
+.campo input:focus,
+.campo textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 3px rgba(52,152,219,0.1);
+}
+
+.campo .obligatorio {
+    color: #e74c3c;
+    margin-left: 3px;
+}
+
+.botones-formulario {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+/* ============================================================
+   BOTONES
+   ============================================================ */
+.boton {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-weight: 500;
+    transition: background-color 0.15s, transform 0.05s;
+}
+
+.boton:active { transform: translateY(1px); }
+.boton:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.boton-primario { background-color: #3498db; color: white; }
+.boton-primario:hover:not(:disabled) { background-color: #2980b9; }
+
+.boton-secundario { background-color: #95a5a6; color: white; }
+.boton-secundario:hover:not(:disabled) { background-color: #7f8c8d; }
+
+.boton-exito { background-color: #27ae60; color: white; }
+.boton-exito:hover:not(:disabled) { background-color: #229954; }
+
+.boton-peligro { background-color: #e74c3c; color: white; }
+.boton-peligro:hover:not(:disabled) { background-color: #c0392b; }
+
+.boton-pequeno { padding: 5px 10px; font-size: 0.85em; }
+
+/* ============================================================
+   ALERTAS
+   ============================================================ */
+.alerta {
+    padding: 12px 18px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    border-left: 4px solid;
+    font-size: 0.95em;
+}
+
+.alerta-error {
+    background-color: #fdedec;
+    border-color: #e74c3c;
+    color: #922b21;
+}
+
+.alerta-exito {
+    background-color: #eafaf1;
+    border-color: #27ae60;
+    color: #1e8449;
+}
+
+.alerta-aviso {
+    background-color: #fef9e7;
+    border-color: #f39c12;
+    color: #9a7d0a;
+}
+
+.alerta ul {
+    margin: 8px 0 0 0;
+    padding-left: 20px;
+}
+
+/* ============================================================
+   ESTADO VACÍO (catálogo sin fichas)
+   ============================================================ */
+.estado-vacio {
+    text-align: center;
+    padding: 40px 20px;
+    background-color: white;
+    border-radius: 8px;
+    color: #7f8c8d;
+    border: 2px dashed #bdc3c7;
+}
+
+.estado-vacio p { margin: 0; font-size: 1.05em; }
+
+/* ============================================================
+   CONFIRMACIÓN DE RETIRAR
+   ============================================================ */
+.confirmacion {
+    background-color: #fef9e7;
+    border: 1px solid #f39c12;
+    border-radius: 4px;
+    padding: 12px 18px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.confirmacion p { margin: 0; color: #7d6608; }
+.confirmacion .botones { display: flex; gap: 8px; }
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+.texto-pequeno { font-size: 0.85em; color: #7f8c8d; }
+.cargando { text-align: center; padding: 20px; color: #7f8c8d; }
