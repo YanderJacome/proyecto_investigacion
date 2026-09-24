@@ -12,6 +12,8 @@ StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configurat
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// La URL de la API viene de appsettings.json (local) o de la variable
+// de entorno ApiBaseUrl (Docker). Así el mismo código sirve en los dos entornos.
 var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
     ?? throw new InvalidOperationException("Falta ApiBaseUrl en appsettings.json.");
 
@@ -21,6 +23,11 @@ builder.Services.AddScoped(sp => new HttpClient
 });
 
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAreaConocimiento>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioObjetivoDesarrollo>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAreaAplicacion>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioTerminoClave>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioUniversidad>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioLineaInvestigacion>();
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");
 

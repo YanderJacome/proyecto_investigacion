@@ -1,10 +1,11 @@
 # ==============================================================
 # docker-compose.yml — Versión 1: catálogos del módulo Investigación
 #
-# Tres servicios:
-#   1. sqlserver       — el motor SQL Server 2022 (edición Developer)
-#   2. sqlserver-init  — crea la base y corre el script UNA vez
+# Cuatro servicios:
+#   1. sqlserver         — el motor SQL Server 2022 (edición Developer)
+#   2. sqlserver-init    — crea la base y corre el script UNA vez
 #   3. api-investigacion — la API, con el código montado y dotnet watch
+#   4. front-blazor      — el front, en su propio contenedor
 #
 # name: mi_v1_catalogos — le da un nombre propio al proyecto de Docker
 # para que no choque con otros que estén corriendo en la misma máquina.
@@ -76,6 +77,32 @@ services:
     depends_on:
       sqlserver-init:
         condition: service_completed_successfully
+
+  # ------------------------------------------------------------
+  # FRONT — Blazor Server
+  #
+  # OJO: este servicio NO depende de sqlserver (Artículo 1.1).
+  # Habla con la API solo por HTTP. Si apagas la API, el front
+  # sigue en pie con su aviso y sin datos.
+  # ------------------------------------------------------------
+  front-blazor:
+    build:
+      context: ./front_blazor
+      dockerfile: Dockerfile
+    container_name: front_blazor
+    ports:
+      - "8071:8071"
+    environment:
+      # La URL de la API: dentro de Docker es el nombre del servicio
+      # `api-investigacion` en el puerto 8070 (interno, sin publicar).
+      ApiBaseUrl: "http://api-investigacion:8070"
+      ASPNETCORE_ENVIRONMENT: "Development"
+    volumes:
+      - ./front_blazor:/app
+      - /app/bin
+      - /app/obj
+    depends_on:
+      - api-investigacion
 
 volumes:
   mssqldata:

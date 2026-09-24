@@ -1,22 +1,54 @@
 @page "/"
 
-<h2>Bienvenido al módulo de Investigación</h2>
+<div class="hero">
+    <h1>Módulo de Investigación</h1>
+    <p class="subtitulo">Sistema de gestión de catálogos · Versión 1</p>
+    <p class="descripcion">
+        Desde aquí puede acceder a los <strong>6 catálogos</strong> del módulo.
+        Cada tarjeta lo lleva a la pantalla correspondiente.
+    </p>
+</div>
 
-<p>
-    Este front es parte de la <strong>versión 1</strong> del proyecto.
-    Desde el menú de la izquierda puede acceder a los <strong>6 catálogos</strong>
-    del módulo:
-</p>
+<div class="tarjetas">
+    <a href="/areas-de-conocimiento" class="tarjeta">
+        <div class="tarjeta-icono">📚</div>
+        <div class="tarjeta-titulo">Áreas de conocimiento</div>
+        <div class="tarjeta-info">218 registros</div>
+        <div class="tarjeta-descripcion">Catálogo oficial de áreas y disciplinas</div>
+    </a>
 
-<ul>
-    <li><a href="/areas-de-conocimiento">Áreas de conocimiento</a> — 218 registros</li>
-    <li><a href="/ods">Objetivos de Desarrollo Sostenible</a> — 17 registros</li>
-    <li><a href="/areas-aplicacion">Áreas de aplicación</a> — 21 registros</li>
-    <li><a href="/terminos-clave">Términos clave</a> — catálogo vacío</li>
-    <li><a href="/universidades">Universidades</a> — 6 registros</li>
-    <li><a href="/lineas-investigacion">Líneas de investigación</a> — catálogo vacío</li>
-</ul>
+    <a href="/ods" class="tarjeta">
+        <div class="tarjeta-icono">🌍</div>
+        <div class="tarjeta-titulo">Objetivos de Desarrollo Sostenible</div>
+        <div class="tarjeta-info">17 registros</div>
+        <div class="tarjeta-descripcion">Los ODS de la Agenda 2030 de la ONU</div>
+    </a>
 
-<p class="nota">
-    Las pantallas de cada catálogo se construyen en el siguiente sub-paso.
-</p>
+    <a href="/areas-aplicacion" class="tarjeta">
+        <div class="tarjeta-icono">🏭</div>
+        <div class="tarjeta-titulo">Áreas de aplicación</div>
+        <div class="tarjeta-info">21 registros</div>
+        <div class="tarjeta-descripcion">Sectores donde se aplica la investigación</div>
+    </a>
+
+    <a href="/terminos-clave" class="tarjeta">
+        <div class="tarjeta-icono">🔑</div>
+        <div class="tarjeta-titulo">Términos clave</div>
+        <div class="tarjeta-info">Catálogo vacío</div>
+        <div class="tarjeta-descripcion">Términos con su traducción al inglés</div>
+    </a>
+
+    <a href="/universidades" class="tarjeta">
+        <div class="tarjeta-icono">🎓</div>
+        <div class="tarjeta-titulo">Universidades</div>
+        <div class="tarjeta-info">6 registros</div>
+        <div class="tarjeta-descripcion">Universidades de referencia del módulo</div>
+    </a>
+
+    <a href="/lineas-investigacion" class="tarjeta">
+        <div class="tarjeta-icono">🔬</div>
+        <div class="tarjeta-titulo">Líneas de investigación</div>
+        <div class="tarjeta-info">Catálogo vacío</div>
+        <div class="tarjeta-descripcion">Líneas temáticas de investigación</div>
+    </a>
+</div>

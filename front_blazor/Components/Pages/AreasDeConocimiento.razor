@@ -3,7 +3,7 @@
 @inject ServicioAreaConocimiento Servicio
 
 <h2>Áreas de conocimiento</h2>
-<button class="boton boton-primario" @onclick="() => contador++">Clic: @contador</button>
+
 @if (cargando)
 {
     <p class="cargando">Cargando el catálogo…</p>
@@ -131,7 +131,7 @@ else
 }
 
 @code {
-    private int contador = 0;
+  
     private List<ServicioAreaConocimiento.AreaConocimiento> filas = new();
     private ServicioAreaConocimiento.AreaConocimiento form = new();
     private bool cargando = true;
