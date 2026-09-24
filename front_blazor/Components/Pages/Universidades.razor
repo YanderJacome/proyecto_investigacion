@@ -1,0 +1,178 @@
+@page "/universidades"
+@using FrontInvestigacion.Servicios
+@inject ServicioUniversidad Servicio
+
+<h2>Universidades</h2>
+
+@if (cargando)
+{
+    <p class="cargando">Cargando el catálogo…</p>
+}
+else
+{
+    @if (errores.Count > 0)
+    {
+        <div class="alerta alerta-error">
+            <strong>No se pudo guardar:</strong>
+            <ul>@foreach (var e in errores) { <li>@e</li> }</ul>
+        </div>
+    }
+    @if (mensajeExito is not null)
+    {
+        <div class="alerta alerta-exito">@mensajeExito</div>
+    }
+
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count universidades en el catálogo</span>
+        @if (!editando && !creando)
+        {
+            <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button>
+        }
+    </div>
+
+    @if (creando || editando)
+    {
+        <div class="formulario">
+            <h3>@(creando ? "Agregar universidad" : "Editar universidad")</h3>
+            <div class="campo">
+                <label>ID<span class="obligatorio">*</span></label>
+                <input type="number" @bind="form.Id" disabled="@editando" />
+            </div>
+            <div class="campo">
+                <label>Nombre<span class="obligatorio">*</span></label>
+                <input @bind="form.Nombre" maxlength="60" />
+            </div>
+            <div class="campo">
+                <label>Tipo<span class="obligatorio">*</span></label>
+                <input @bind="form.Tipo" maxlength="45" />
+            </div>
+            <div class="campo">
+                <label>Ciudad<span class="obligatorio">*</span></label>
+                <input @bind="form.Ciudad" maxlength="45" />
+            </div>
+            <div class="botones-formulario">
+                @if (creando)
+                {
+                    <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">
+                        @(guardando ? "Guardando…" : "Agregar la ficha")
+                    </button>
+                }
+                else
+                {
+                    <button class="boton boton-exito" @onclick="GuardarCompleto" disabled="@guardando">
+                        @(guardando ? "Guardando…" : "Guardar la ficha completa")
+                    </button>
+                    <button class="boton boton-primario" @onclick="GuardarParcial" disabled="@guardando">
+                        Guardar solo lo que cambié
+                    </button>
+                }
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (idARetirar is not null)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar la universidad <strong>@idARetirar</strong>?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="() => idARetirar = null">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (filas.Count == 0)
+    {
+        <div class="estado-vacio">
+            <p>El catálogo está vacío.</p>
+            <p class="texto-pequeno">Use el botón "Agregar" para crear la primera ficha.</p>
+        </div>
+    }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Ciudad</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@f.Id</td>
+                        <td>@f.Nombre</td>
+                        <td>@f.Tipo</td>
+                        <td>@f.Ciudad</td>
+                        <td class="acciones">
+                            <button class="boton boton-primario boton-pequeno" @onclick="() => AbrirEditar(f)">Editar</button>
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => idARetirar = f.Id">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private List<ServicioUniversidad.Universidad> filas = new();
+    private ServicioUniversidad.Universidad form = new();
+    private bool cargando = true, creando, editando, guardando;
+    private string? mensajeExito;
+    private int? idARetirar;
+    private List<string> errores = new();
+
+    protected override async Task OnInitializedAsync() { await Cargar(); cargando = false; }
+    private async Task Cargar() { var r = await Servicio.ListarAsync(); if (r.Ok && r.Datos is not null) filas = r.Datos; else errores = r.Errores; }
+    private void Limpiar() { errores = new(); mensajeExito = null; }
+    private void AbrirCrear() { Limpiar(); form = new(); creando = true; editando = false; }
+    private void AbrirEditar(ServicioUniversidad.Universidad f) { Limpiar(); form = new() { Id = f.Id, Nombre = f.Nombre, Tipo = f.Tipo, Ciudad = f.Ciudad }; editando = true; creando = false; }
+    private void Cancelar() { creando = false; editando = false; Limpiar(); }
+
+    private async Task GuardarCrear()
+    {
+        Limpiar(); guardando = true;
+        var r = await Servicio.CrearAsync(form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Universidad creada."; creando = false; await Cargar(); }
+        else errores = r.Errores;
+    }
+
+    private async Task GuardarCompleto()
+    {
+        Limpiar(); guardando = true;
+        var r = await Servicio.ReemplazarAsync(form.Id, form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Universidad reemplazada."; editando = false; await Cargar(); }
+        else errores = r.Errores;
+    }
+
+    private async Task GuardarParcial()
+    {
+        Limpiar(); guardando = true;
+        var c = new Dictionary<string, object?>();
+        if (!string.IsNullOrWhiteSpace(form.Nombre)) c["nombre"] = form.Nombre;
+        if (!string.IsNullOrWhiteSpace(form.Tipo)) c["tipo"] = form.Tipo;
+        if (!string.IsNullOrWhiteSpace(form.Ciudad)) c["ciudad"] = form.Ciudad;
+        var r = await Servicio.ActualizarParcialAsync(form.Id, c);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Universidad actualizada."; editando = false; await Cargar(); }
+        else errores = r.Errores;
+    }
+
+    private async Task ConfirmarRetirar()
+    {
+        if (idARetirar is null) return;
+        Limpiar();
+        var r = await Servicio.EliminarAsync(idARetirar.Value);
+        idARetirar = null;
+        if (r.Ok) { mensajeExito = "Universidad retirada."; await Cargar(); }
+        else errores = r.Errores;
+    }
+}
