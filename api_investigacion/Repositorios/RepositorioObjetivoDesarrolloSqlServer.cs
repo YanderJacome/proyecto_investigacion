@@ -1,6 +1,7 @@
 using ApiInvestigacion.Modelos;
 using Dapper;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace ApiInvestigacion.Repositorios;
 
@@ -15,62 +16,52 @@ public class RepositorioObjetivoDesarrolloSqlServer : IRepositorioObjetivoDesarr
 
     public async Task<List<ObjetivoDesarrolloSostenible>> ObtenerTodosAsync(int limite)
     {
-        const string sql = @"
-            SELECT TOP (@limite) id, nombre, categoria, activo
-            FROM objetivo_desarrollo_sostenible
-            WHERE activo = 1
-            ORDER BY id";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return (await conexion.QueryAsync<ObjetivoDesarrolloSostenible>(sql, new { limite })).ToList();
+        var filas = await conexion.QueryAsync<ObjetivoDesarrolloSostenible>(
+            "sp_listar_objetivo_desarrollo_sostenible",
+            commandType: CommandType.StoredProcedure);
+        return filas.Take(limite).ToList();
     }
 
     public async Task<ObjetivoDesarrolloSostenible?> ObtenerPorIdAsync(int id)
     {
-        const string sql = @"
-            SELECT id, nombre, categoria, activo
-            FROM objetivo_desarrollo_sostenible
-            WHERE id = @id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.QueryFirstOrDefaultAsync<ObjetivoDesarrolloSostenible>(sql, new { id });
+        return await conexion.QueryFirstOrDefaultAsync<ObjetivoDesarrolloSostenible>(
+            "sp_consultar_objetivo_desarrollo_sostenible",
+            new { Id = id },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task CrearAsync(ObjetivoDesarrolloSostenible entidad)
     {
-        const string sql = @"
-            INSERT INTO objetivo_desarrollo_sostenible (id, nombre, categoria, activo)
-            VALUES (@Id, @Nombre, @Categoria, 1)";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        await conexion.ExecuteAsync(sql, entidad);
+        await conexion.ExecuteAsync(
+            "sp_crear_objetivo_desarrollo_sostenible",
+            new { Id = entidad.Id, Nombre = entidad.Nombre, Categoria = entidad.Categoria },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> ActualizarAsync(int id, Dictionary<string, object> datos)
     {
-        var asignaciones = new List<string>();
-        var parametros = new DynamicParameters();
-        parametros.Add("Id", id);
+        var actual = await ObtenerPorIdAsync(id);
+        if (actual == null) return 0;
 
-        if (datos.ContainsKey("Nombre"))
-        {
-            asignaciones.Add("nombre = @Nombre");
-            parametros.Add("Nombre", datos["Nombre"]);
-        }
-        if (datos.ContainsKey("Categoria"))
-        {
-            asignaciones.Add("categoria = @Categoria");
-            parametros.Add("Categoria", datos["Categoria"]);
-        }
+        if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
+        if (datos.ContainsKey("Categoria")) actual.Categoria = datos["Categoria"].ToString()!;
 
-        if (asignaciones.Count == 0) return 0;
-
-        var sql = $"UPDATE objetivo_desarrollo_sostenible SET {string.Join(", ", asignaciones)} WHERE id = @Id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, parametros);
+        return await conexion.ExecuteAsync(
+            "sp_actualizar_objetivo_desarrollo_sostenible",
+            new { Id = id, Nombre = actual.Nombre, Categoria = actual.Categoria },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> EliminarAsync(int id)
     {
-        const string sql = "UPDATE objetivo_desarrollo_sostenible SET activo = 0 WHERE id = @id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, new { id });
+        return await conexion.ExecuteAsync(
+            "sp_eliminar_objetivo_desarrollo_sostenible",
+            new { Id = id },
+            commandType: CommandType.StoredProcedure);
     }
 }
