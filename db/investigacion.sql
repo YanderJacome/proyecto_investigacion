@@ -154,6 +154,7 @@ CREATE TABLE grupo_investigacion (
     interno TINYINT NOT NULL,
     ambito VARCHAR(45) NOT NULL,
     activo BIT NOT NULL DEFAULT 1,
+    total_semilleros INT NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
     FOREIGN KEY (universidsad) REFERENCES universidad(id)
 );
@@ -556,6 +557,923 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('6E01', 'Humanidades', 'Otras Humanidades', 'Otras humanidades (Se incluye Estudios del folclor)'),
     ('6E02', 'Humanidades', 'Otras Humanidades', 'Filosofía'),
     ('6E03', 'Humanidades', 'Otras Humanidades', 'Teología');
+GO
+-- ============================================================
+-- TRIGGER DE LA V2: Contador automático de semilleros
+-- ============================================================
+-- Escucha INSERT, UPDATE y DELETE. 
+-- Con borrado lógico, retirar un semillero es un UPDATE.
+-- Si solo escuchara INSERT y DELETE, el contador no bajaría al retirar.
+-- ============================================================
+
+CREATE TRIGGER trg_contar_semilleros
+ON semillero
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Actualiza el contador SOLO para los grupos afectados por la operación
+    UPDATE g
+    SET g.total_semilleros = (
+        SELECT COUNT(*)
+        FROM semillero s
+        WHERE s.grupo_investigacion = g.id AND s.activo = 1
+    )
+    FROM grupo_investigacion g
+    WHERE g.id IN (
+        SELECT grupo_investigacion FROM inserted
+        UNION
+        SELECT grupo_investigacion FROM deleted
+    );
+END;
+GO
+
+
+-- ============================================================
+-- PROCEDIMIENTOS ALMACENADOS - TABLAS DE LA V1 (30 SPs)
+-- ============================================================
+
+-- ==========================================
+-- SPs para area_conocimiento
+-- ==========================================
+CREATE PROCEDURE sp_listar_area_conocimiento
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, gran_area AS GranArea, area AS Area, disciplina AS Disciplina, activo 
+    FROM area_conocimiento WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_area_conocimiento
+    @Id VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, gran_area AS GranArea, area AS Area, disciplina AS Disciplina, activo 
+    FROM area_conocimiento WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_area_conocimiento
+    @Id VARCHAR(6), @GranArea VARCHAR(60), @Area VARCHAR(60), @Disciplina VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO area_conocimiento (id, gran_area, area, disciplina, activo)
+    VALUES (@Id, @GranArea, @Area, @Disciplina, 1);
+    SELECT id, gran_area AS GranArea, area AS Area, disciplina AS Disciplina, activo 
+    FROM area_conocimiento WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_area_conocimiento
+    @Id VARCHAR(6), @GranArea VARCHAR(60), @Area VARCHAR(60), @Disciplina VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE area_conocimiento 
+    SET gran_area = @GranArea, area = @Area, disciplina = @Disciplina
+    WHERE id = @Id AND activo = 1;
+    SELECT id, gran_area AS GranArea, area AS Area, disciplina AS Disciplina, activo 
+    FROM area_conocimiento WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_area_conocimiento
+    @Id VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE area_conocimiento SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+
+-- ==========================================
+-- SPs para objetivo_desarrollo_sostenible
+-- ==========================================
+CREATE PROCEDURE sp_listar_objetivo_desarrollo_sostenible
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, categoria AS Categoria, activo 
+    FROM objetivo_desarrollo_sostenible WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_objetivo_desarrollo_sostenible
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, categoria AS Categoria, activo 
+    FROM objetivo_desarrollo_sostenible WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_objetivo_desarrollo_sostenible
+    @Id INT, @Nombre VARCHAR(60), @Categoria VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO objetivo_desarrollo_sostenible (id, nombre, categoria, activo)
+    VALUES (@Id, @Nombre, @Categoria, 1);
+    SELECT id, nombre AS Nombre, categoria AS Categoria, activo 
+    FROM objetivo_desarrollo_sostenible WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_objetivo_desarrollo_sostenible
+    @Id INT, @Nombre VARCHAR(60), @Categoria VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE objetivo_desarrollo_sostenible 
+    SET nombre = @Nombre, categoria = @Categoria
+    WHERE id = @Id AND activo = 1;
+    SELECT id, nombre AS Nombre, categoria AS Categoria, activo 
+    FROM objetivo_desarrollo_sostenible WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_objetivo_desarrollo_sostenible
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE objetivo_desarrollo_sostenible SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+
+-- ==========================================
+-- SPs para area_aplicacion
+-- ==========================================
+CREATE PROCEDURE sp_listar_area_aplicacion
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, activo 
+    FROM area_aplicacion WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_area_aplicacion
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, activo 
+    FROM area_aplicacion WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_area_aplicacion
+    @Id INT, @Nombre VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO area_aplicacion (id, nombre, activo)
+    VALUES (@Id, @Nombre, 1);
+    SELECT id, nombre AS Nombre, activo 
+    FROM area_aplicacion WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_area_aplicacion
+    @Id INT, @Nombre VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE area_aplicacion SET nombre = @Nombre WHERE id = @Id AND activo = 1;
+    SELECT id, nombre AS Nombre, activo 
+    FROM area_aplicacion WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_area_aplicacion
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE area_aplicacion SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+
+-- ==========================================
+-- SPs para termino_clave (PK es texto)
+-- ==========================================
+CREATE PROCEDURE sp_listar_termino_clave
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT termino AS Termino, termino_ingles AS TerminoIngles, activo 
+    FROM termino_clave WHERE activo = 1 ORDER BY termino;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_termino_clave
+    @Termino VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT termino AS Termino, termino_ingles AS TerminoIngles, activo 
+    FROM termino_clave WHERE termino = @Termino AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_termino_clave
+    @Termino VARCHAR(30), @TerminoIngles VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO termino_clave (termino, termino_ingles, activo)
+    VALUES (@Termino, @TerminoIngles, 1);
+    SELECT termino AS Termino, termino_ingles AS TerminoIngles, activo 
+    FROM termino_clave WHERE termino = @Termino;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_termino_clave
+    @Termino VARCHAR(30), @TerminoIngles VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE termino_clave SET termino_ingles = @TerminoIngles WHERE termino = @Termino AND activo = 1;
+    SELECT termino AS Termino, termino_ingles AS TerminoIngles, activo 
+    FROM termino_clave WHERE termino = @Termino;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_termino_clave
+    @Termino VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE termino_clave SET activo = 0 WHERE termino = @Termino AND activo = 1;
+END;
+GO
+
+
+-- ==========================================
+-- SPs para universidad
+-- ==========================================
+CREATE PROCEDURE sp_listar_universidad
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, tipo AS Tipo, ciudad AS Ciudad, activo 
+    FROM universidad WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_universidad
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, tipo AS Tipo, ciudad AS Ciudad, activo 
+    FROM universidad WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_universidad
+    @Id INT, @Nombre VARCHAR(60), @Tipo VARCHAR(45), @Ciudad VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO universidad (id, nombre, tipo, ciudad, activo)
+    VALUES (@Id, @Nombre, @Tipo, @Ciudad, 1);
+    SELECT id, nombre AS Nombre, tipo AS Tipo, ciudad AS Ciudad, activo 
+    FROM universidad WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_universidad
+    @Id INT, @Nombre VARCHAR(60), @Tipo VARCHAR(45), @Ciudad VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE universidad 
+    SET nombre = @Nombre, tipo = @Tipo, ciudad = @Ciudad
+    WHERE id = @Id AND activo = 1;
+    SELECT id, nombre AS Nombre, tipo AS Tipo, ciudad AS Ciudad, activo 
+    FROM universidad WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_universidad
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE universidad SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+
+-- ==========================================
+-- SPs para linea_investigacion (ID es IDENTITY)
+-- ==========================================
+CREATE PROCEDURE sp_listar_linea_investigacion
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, descripcion AS Descripcion, activo 
+    FROM linea_investigacion WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_linea_investigacion
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre AS Nombre, descripcion AS Descripcion, activo 
+    FROM linea_investigacion WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_linea_investigacion
+    @Nombre VARCHAR(45), @Descripcion VARCHAR(256)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO linea_investigacion (nombre, descripcion, activo)
+    VALUES (@Nombre, @Descripcion, 1);
+    -- Como es IDENTITY, usamos SCOPE_IDENTITY() para devolver la fila insertada
+    SELECT id, nombre AS Nombre, descripcion AS Descripcion, activo 
+    FROM linea_investigacion WHERE id = SCOPE_IDENTITY();
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_linea_investigacion
+    @Id INT, @Nombre VARCHAR(45), @Descripcion VARCHAR(256)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE linea_investigacion 
+    SET nombre = @Nombre, descripcion = @Descripcion
+    WHERE id = @Id AND activo = 1;
+    SELECT id, nombre AS Nombre, descripcion AS Descripcion, activo 
+    FROM linea_investigacion WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_linea_investigacion
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE linea_investigacion SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+
+-- ============================================================
+-- PROCEDIMIENTOS ALMACENADOS - TABLAS DE LA V2 (50 SPs)
+-- ============================================================
+
+-- ==========================================
+-- SPs para docente
+-- ==========================================
+CREATE PROCEDURE sp_listar_docente
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT cedula AS Cedula, nombres AS Nombres, apellidos AS Apellidos, genero AS Genero, cargo AS Cargo,
+           fecha_nacimiento AS FechaNacimiento, correo AS Correo, telefono AS Telefono, url_cvlac AS UrlCvlac,
+           fecha_actualizacion AS FechaActualizacion, escalafon AS Escalafon, perfil AS Perfil,
+           cat_minciencia AS CatMinciencia, conv_minciencia AS ConvMinciencia, nacionalidaad AS Nacionalidaad,
+           linea_investigacion_principal AS LineaInvestigacionPrincipal, activo
+    FROM docente WHERE activo = 1 ORDER BY cedula;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_docente
+    @Cedula INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT cedula AS Cedula, nombres AS Nombres, apellidos AS Apellidos, genero AS Genero, cargo AS Cargo,
+           fecha_nacimiento AS FechaNacimiento, correo AS Correo, telefono AS Telefono, url_cvlac AS UrlCvlac,
+           fecha_actualizacion AS FechaActualizacion, escalafon AS Escalafon, perfil AS Perfil,
+           cat_minciencia AS CatMinciencia, conv_minciencia AS ConvMinciencia, nacionalidaad AS Nacionalidaad,
+           linea_investigacion_principal AS LineaInvestigacionPrincipal, activo
+    FROM docente WHERE cedula = @Cedula AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_docente
+    @Cedula INT, @Nombres VARCHAR(60), @Apellidos VARCHAR(60), @Genero VARCHAR(12), @Cargo VARCHAR(30),
+    @FechaNacimiento DATE, @Correo VARCHAR(70), @Telefono VARCHAR(20), @UrlCvlac VARCHAR(128),
+    @FechaActualizacion DATE, @Escalafon VARCHAR(45), @Perfil VARCHAR(MAX), @CatMinciencia VARCHAR(45),
+    @ConvMinciencia VARCHAR(45), @Nacionalidaad VARCHAR(45), @LineaInvestigacionPrincipal INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO docente (cedula, nombres, apellidos, genero, cargo, fecha_nacimiento, correo, telefono, url_cvlac, fecha_actualizacion, escalafon, perfil, cat_minciencia, conv_minciencia, nacionalidaad, linea_investigacion_principal, activo)
+    VALUES (@Cedula, @Nombres, @Apellidos, @Genero, @Cargo, @FechaNacimiento, @Correo, @Telefono, @UrlCvlac, @FechaActualizacion, @Escalafon, @Perfil, @CatMinciencia, @ConvMinciencia, @Nacionalidaad, @LineaInvestigacionPrincipal, 1);
+    SELECT * FROM docente WHERE cedula = @Cedula;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_docente
+    @Cedula INT, @Nombres VARCHAR(60), @Apellidos VARCHAR(60), @Genero VARCHAR(12), @Cargo VARCHAR(30),
+    @FechaNacimiento DATE, @Correo VARCHAR(70), @Telefono VARCHAR(20), @UrlCvlac VARCHAR(128),
+    @FechaActualizacion DATE, @Escalafon VARCHAR(45), @Perfil VARCHAR(MAX), @CatMinciencia VARCHAR(45),
+    @ConvMinciencia VARCHAR(45), @Nacionalidaad VARCHAR(45), @LineaInvestigacionPrincipal INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE docente SET nombres=@Nombres, apellidos=@Apellidos, genero=@Genero, cargo=@Cargo, fecha_nacimiento=@FechaNacimiento, correo=@Correo, telefono=@Telefono, url_cvlac=@UrlCvlac, fecha_actualizacion=@FechaActualizacion, escalafon=@Escalafon, perfil=@Perfil, cat_minciencia=@CatMinciencia, conv_minciencia=@ConvMinciencia, nacionalidaad=@Nacionalidaad, linea_investigacion_principal=@LineaInvestigacionPrincipal
+    WHERE cedula = @Cedula AND activo = 1;
+    SELECT * FROM docente WHERE cedula = @Cedula;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_docente
+    @Cedula INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE docente SET activo = 0 WHERE cedula = @Cedula AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para grupo_investigacion (Usa 'grupo' para abreviar)
+-- ==========================================
+CREATE PROCEDURE sp_listar_grupo
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id AS Id, nombre AS Nombre, url_gruplac AS UrlGruplac, categoria AS Categoria, convocatoria AS Convocatoria, fecha_fundacion AS FechaFundacion, universidsad AS Universidsad, interno AS Interno, ambito AS Ambito, total_semilleros AS TotalSemilleros, activo
+    FROM grupo_investigacion WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_grupo
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id AS Id, nombre AS Nombre, url_gruplac AS UrlGruplac, categoria AS Categoria, convocatoria AS Convocatoria, fecha_fundacion AS FechaFundacion, universidsad AS Universidsad, interno AS Interno, ambito AS Ambito, total_semilleros AS TotalSemilleros, activo
+    FROM grupo_investigacion WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_grupo
+    @Id INT, @Nombre VARCHAR(60), @UrlGruplac VARCHAR(128), @Categoria VARCHAR(10), @Convocatoria VARCHAR(10), @FechaFundacion DATE, @Universidsad INT, @Interno TINYINT, @Ambito VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO grupo_investigacion (id, nombre, url_gruplac, categoria, convocatoria, fecha_fundacion, universidsad, interno, ambito, activo, total_semilleros)
+    VALUES (@Id, @Nombre, @UrlGruplac, @Categoria, @Convocatoria, @FechaFundacion, @Universidsad, @Interno, @Ambito, 1, 0);
+    SELECT * FROM grupo_investigacion WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_grupo
+    @Id INT, @Nombre VARCHAR(60), @UrlGruplac VARCHAR(128), @Categoria VARCHAR(10), @Convocatoria VARCHAR(10), @FechaFundacion DATE, @Universidsad INT, @Interno TINYINT, @Ambito VARCHAR(45)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE grupo_investigacion SET nombre=@Nombre, url_gruplac=@UrlGruplac, categoria=@Categoria, convocatoria=@Convocatoria, fecha_fundacion=@FechaFundacion, universidsad=@Universidsad, interno=@Interno, ambito=@Ambito
+    WHERE id = @Id AND activo = 1;
+    SELECT * FROM grupo_investigacion WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_grupo
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE grupo_investigacion SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para semillero
+-- ==========================================
+CREATE PROCEDURE sp_listar_semillero
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id AS Id, nombre AS Nombre, fecha_fundacion AS FechaFundacion, grupo_investigacion AS GrupoInvestigacion, activo
+    FROM semillero WHERE activo = 1 ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_semillero
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id AS Id, nombre AS Nombre, fecha_fundacion AS FechaFundacion, grupo_investigacion AS GrupoInvestigacion, activo
+    FROM semillero WHERE id = @Id AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_semillero
+    @Id INT, @Nombre VARCHAR(60), @FechaFundacion DATE, @GrupoInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO semillero (id, nombre, fecha_fundacion, grupo_investigacion, activo)
+    VALUES (@Id, @Nombre, @FechaFundacion, @GrupoInvestigacion, 1);
+    SELECT * FROM semillero WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_semillero
+    @Id INT, @Nombre VARCHAR(60), @FechaFundacion DATE, @GrupoInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE semillero SET nombre=@Nombre, fecha_fundacion=@FechaFundacion, grupo_investigacion=@GrupoInvestigacion
+    WHERE id = @Id AND activo = 1;
+    SELECT * FROM semillero WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_semillero
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE semillero SET activo = 0 WHERE id = @Id AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para participa_grupo
+-- ==========================================
+CREATE PROCEDURE sp_listar_participa_grupo
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT docente_cedula AS DocenteCedula, grupo_investigacion_id AS GrupoInvestigacionId, rol AS Rol, fecha_inicio AS FechaInicio, fecha_fin AS FechaFin, activo
+    FROM participa_grupo WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_participa_grupo
+    @DocenteCedula INT, @GrupoInvestigacionId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT docente_cedula AS DocenteCedula, grupo_investigacion_id AS GrupoInvestigacionId, rol AS Rol, fecha_inicio AS FechaInicio, fecha_fin AS FechaFin, activo
+    FROM participa_grupo WHERE docente_cedula = @DocenteCedula AND grupo_investigacion_id = @GrupoInvestigacionId AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_participa_grupo
+    @DocenteCedula INT, @GrupoInvestigacionId INT, @Rol VARCHAR(15), @FechaInicio DATE, @FechaFin DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO participa_grupo (docente_cedula, grupo_investigacion_id, rol, fecha_inicio, fecha_fin, activo)
+    VALUES (@DocenteCedula, @GrupoInvestigacionId, @Rol, @FechaInicio, @FechaFin, 1);
+    SELECT * FROM participa_grupo WHERE docente_cedula = @DocenteCedula AND grupo_investigacion_id = @GrupoInvestigacionId;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_participa_grupo
+    @DocenteCedula INT, @GrupoInvestigacionId INT, @Rol VARCHAR(15), @FechaInicio DATE, @FechaFin DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE participa_grupo SET rol=@Rol, fecha_inicio=@FechaInicio, fecha_fin=@FechaFin
+    WHERE docente_cedula = @DocenteCedula AND grupo_investigacion_id = @GrupoInvestigacionId AND activo = 1;
+    SELECT * FROM participa_grupo WHERE docente_cedula = @DocenteCedula AND grupo_investigacion_id = @GrupoInvestigacionId;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_participa_grupo
+    @DocenteCedula INT, @GrupoInvestigacionId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE participa_grupo SET activo = 0 WHERE docente_cedula = @DocenteCedula AND grupo_investigacion_id = @GrupoInvestigacionId AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para participa_semillero
+-- ==========================================
+CREATE PROCEDURE sp_listar_participa_semillero
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT docente AS Docente, semillero AS Semillero, rol AS Rol, fecha_inicio AS FechaInicio, fecha_fin AS FechaFin, activo
+    FROM participa_semillero WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_participa_semillero
+    @Docente INT, @Semillero INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT docente AS Docente, semillero AS Semillero, rol AS Rol, fecha_inicio AS FechaInicio, fecha_fin AS FechaFin, activo
+    FROM participa_semillero WHERE docente = @Docente AND semillero = @Semillero AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_participa_semillero
+    @Docente INT, @Semillero INT, @Rol VARCHAR(15), @FechaInicio DATE, @FechaFin DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO participa_semillero (docente, semillero, rol, fecha_inicio, fecha_fin, activo)
+    VALUES (@Docente, @Semillero, @Rol, @FechaInicio, @FechaFin, 1);
+    SELECT * FROM participa_semillero WHERE docente = @Docente AND semillero = @Semillero;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_participa_semillero
+    @Docente INT, @Semillero INT, @Rol VARCHAR(15), @FechaInicio DATE, @FechaFin DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE participa_semillero SET rol=@Rol, fecha_inicio=@FechaInicio, fecha_fin=@FechaFin
+    WHERE docente = @Docente AND semillero = @Semillero AND activo = 1;
+    SELECT * FROM participa_semillero WHERE docente = @Docente AND semillero = @Semillero;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_participa_semillero
+    @Docente INT, @Semillero INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE participa_semillero SET activo = 0 WHERE docente = @Docente AND semillero = @Semillero AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para grupo_linea
+-- ==========================================
+CREATE PROCEDURE sp_listar_grupo_linea
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT grupo_investigacion AS GrupoInvestigacion, linea_investigacion AS LineaInvestigacion, activo
+    FROM grupo_linea WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_grupo_linea
+    @GrupoInvestigacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT grupo_investigacion AS GrupoInvestigacion, linea_investigacion AS LineaInvestigacion, activo
+    FROM grupo_linea WHERE grupo_investigacion = @GrupoInvestigacion AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_grupo_linea
+    @GrupoInvestigacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO grupo_linea (grupo_investigacion, linea_investigacion, activo)
+    VALUES (@GrupoInvestigacion, @LineaInvestigacion, 1);
+    SELECT * FROM grupo_linea WHERE grupo_investigacion = @GrupoInvestigacion AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_grupo_linea
+    @GrupoInvestigacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE grupo_linea SET activo = 1 WHERE grupo_investigacion = @GrupoInvestigacion AND linea_investigacion = @LineaInvestigacion;
+    SELECT * FROM grupo_linea WHERE grupo_investigacion = @GrupoInvestigacion AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_grupo_linea
+    @GrupoInvestigacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE grupo_linea SET activo = 0 WHERE grupo_investigacion = @GrupoInvestigacion AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para semillero_linea
+-- ==========================================
+CREATE PROCEDURE sp_listar_semillero_linea
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT semillero AS Semillero, linea_investigacion AS LineaInvestigacion, activo
+    FROM semillero_linea WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_semillero_linea
+    @Semillero INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT semillero AS Semillero, linea_investigacion AS LineaInvestigacion, activo
+    FROM semillero_linea WHERE semillero = @Semillero AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_semillero_linea
+    @Semillero INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO semillero_linea (semillero, linea_investigacion, activo)
+    VALUES (@Semillero, @LineaInvestigacion, 1);
+    SELECT * FROM semillero_linea WHERE semillero = @Semillero AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_semillero_linea
+    @Semillero INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE semillero_linea SET activo = 1 WHERE semillero = @Semillero AND linea_investigacion = @LineaInvestigacion;
+    SELECT * FROM semillero_linea WHERE semillero = @Semillero AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_semillero_linea
+    @Semillero INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE semillero_linea SET activo = 0 WHERE semillero = @Semillero AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para ac_linea
+-- ==========================================
+CREATE PROCEDURE sp_listar_ac_linea
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT linea_investigacion AS LineaInvestigacion, area_conocimiento AS AreaConocimiento, activo
+    FROM ac_linea WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_ac_linea
+    @LineaInvestigacion INT, @AreaConocimiento VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT linea_investigacion AS LineaInvestigacion, area_conocimiento AS AreaConocimiento, activo
+    FROM ac_linea WHERE linea_investigacion = @LineaInvestigacion AND area_conocimiento = @AreaConocimiento AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_ac_linea
+    @LineaInvestigacion INT, @AreaConocimiento VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO ac_linea (linea_investigacion, area_conocimiento, activo)
+    VALUES (@LineaInvestigacion, @AreaConocimiento, 1);
+    SELECT * FROM ac_linea WHERE linea_investigacion = @LineaInvestigacion AND area_conocimiento = @AreaConocimiento;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_ac_linea
+    @LineaInvestigacion INT, @AreaConocimiento VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE ac_linea SET activo = 1 WHERE linea_investigacion = @LineaInvestigacion AND area_conocimiento = @AreaConocimiento;
+    SELECT * FROM ac_linea WHERE linea_investigacion = @LineaInvestigacion AND area_conocimiento = @AreaConocimiento;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_ac_linea
+    @LineaInvestigacion INT, @AreaConocimiento VARCHAR(6)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE ac_linea SET activo = 0 WHERE linea_investigacion = @LineaInvestigacion AND area_conocimiento = @AreaConocimiento AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para ods_linea
+-- ==========================================
+CREATE PROCEDURE sp_listar_ods_linea
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT linea_investigacion AS LineaInvestigacion, ods AS Ods, activo
+    FROM ods_linea WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_ods_linea
+    @LineaInvestigacion INT, @Ods INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT linea_investigacion AS LineaInvestigacion, ods AS Ods, activo
+    FROM ods_linea WHERE linea_investigacion = @LineaInvestigacion AND ods = @Ods AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_ods_linea
+    @LineaInvestigacion INT, @Ods INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO ods_linea (linea_investigacion, ods, activo)
+    VALUES (@LineaInvestigacion, @Ods, 1);
+    SELECT * FROM ods_linea WHERE linea_investigacion = @LineaInvestigacion AND ods = @Ods;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_ods_linea
+    @LineaInvestigacion INT, @Ods INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE ods_linea SET activo = 1 WHERE linea_investigacion = @LineaInvestigacion AND ods = @Ods;
+    SELECT * FROM ods_linea WHERE linea_investigacion = @LineaInvestigacion AND ods = @Ods;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_ods_linea
+    @LineaInvestigacion INT, @Ods INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE ods_linea SET activo = 0 WHERE linea_investigacion = @LineaInvestigacion AND ods = @Ods AND activo = 1;
+END;
+GO
+
+-- ==========================================
+-- SPs para aa_linea
+-- ==========================================
+CREATE PROCEDURE sp_listar_aa_linea
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT area_aplicacion AS AreaAplicacion, linea_investigacion AS LineaInvestigacion, activo
+    FROM aa_linea WHERE activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_consultar_aa_linea
+    @AreaAplicacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT area_aplicacion AS AreaAplicacion, linea_investigacion AS LineaInvestigacion, activo
+    FROM aa_linea WHERE area_aplicacion = @AreaAplicacion AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_aa_linea
+    @AreaAplicacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO aa_linea (area_aplicacion, linea_investigacion, activo)
+    VALUES (@AreaAplicacion, @LineaInvestigacion, 1);
+    SELECT * FROM aa_linea WHERE area_aplicacion = @AreaAplicacion AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_aa_linea
+    @AreaAplicacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE aa_linea SET activo = 1 WHERE area_aplicacion = @AreaAplicacion AND linea_investigacion = @LineaInvestigacion;
+    SELECT * FROM aa_linea WHERE area_aplicacion = @AreaAplicacion AND linea_investigacion = @LineaInvestigacion;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_aa_linea
+    @AreaAplicacion INT, @LineaInvestigacion INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE aa_linea SET activo = 0 WHERE area_aplicacion = @AreaAplicacion AND linea_investigacion = @LineaInvestigacion AND activo = 1;
+END;
 GO
 
 -- ============================================================
