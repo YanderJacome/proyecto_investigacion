@@ -1,6 +1,7 @@
 using ApiInvestigacion.Modelos;
 using Dapper;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace ApiInvestigacion.Repositorios;
 
@@ -15,57 +16,51 @@ public class RepositorioTerminoClaveSqlServer : IRepositorioTerminoClave
 
     public async Task<List<TerminoClave>> ObtenerTodosAsync(int limite)
     {
-        const string sql = @"
-            SELECT TOP (@limite) termino, termino_ingles AS TerminoIngles, activo
-            FROM termino_clave
-            WHERE activo = 1
-            ORDER BY termino";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return (await conexion.QueryAsync<TerminoClave>(sql, new { limite })).ToList();
+        var filas = await conexion.QueryAsync<TerminoClave>(
+            "sp_listar_termino_clave",
+            commandType: CommandType.StoredProcedure);
+        return filas.Take(limite).ToList();
     }
 
     public async Task<TerminoClave?> ObtenerPorIdAsync(string termino)
     {
-        const string sql = @"
-            SELECT termino, termino_ingles AS TerminoIngles, activo
-            FROM termino_clave
-            WHERE termino = @termino AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.QueryFirstOrDefaultAsync<TerminoClave>(sql, new { termino });
+        return await conexion.QueryFirstOrDefaultAsync<TerminoClave>(
+            "sp_consultar_termino_clave",
+            new { Termino = termino },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task CrearAsync(TerminoClave entidad)
     {
-        const string sql = @"
-            INSERT INTO termino_clave (termino, termino_ingles, activo)
-            VALUES (@Termino, @TerminoIngles, 1)";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        await conexion.ExecuteAsync(sql, entidad);
+        await conexion.ExecuteAsync(
+            "sp_crear_termino_clave",
+            new { Termino = entidad.Termino, TerminoIngles = entidad.TerminoIngles },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> ActualizarAsync(string termino, Dictionary<string, object> datos)
     {
-        var asignaciones = new List<string>();
-        var parametros = new DynamicParameters();
-        parametros.Add("Termino", termino);
+        var actual = await ObtenerPorIdAsync(termino);
+        if (actual == null) return 0;
 
-        if (datos.ContainsKey("TerminoIngles"))
-        {
-            asignaciones.Add("termino_ingles = @TerminoIngles");
-            parametros.Add("TerminoIngles", datos["TerminoIngles"]);
-        }
+        if (datos.ContainsKey("TerminoIngles")) actual.TerminoIngles = datos["TerminoIngles"]?.ToString();
 
-        if (asignaciones.Count == 0) return 0;
-
-        var sql = $"UPDATE termino_clave SET {string.Join(", ", asignaciones)} WHERE termino = @Termino AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, parametros);
+        return await conexion.ExecuteAsync(
+            "sp_actualizar_termino_clave",
+            new { Termino = termino, TerminoIngles = actual.TerminoIngles },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> EliminarAsync(string termino)
     {
-        const string sql = "UPDATE termino_clave SET activo = 0 WHERE termino = @termino AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, new { termino });
+        return await conexion.ExecuteAsync(
+            "sp_eliminar_termino_clave",
+            new { Termino = termino },
+            commandType: CommandType.StoredProcedure);
     }
 }

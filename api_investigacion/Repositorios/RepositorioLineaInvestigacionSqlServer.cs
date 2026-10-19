@@ -1,6 +1,7 @@
 using ApiInvestigacion.Modelos;
 using Dapper;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace ApiInvestigacion.Repositorios;
 
@@ -15,67 +16,54 @@ public class RepositorioLineaInvestigacionSqlServer : IRepositorioLineaInvestiga
 
     public async Task<List<LineaInvestigacion>> ObtenerTodosAsync(int limite)
     {
-        const string sql = @"
-            SELECT TOP (@limite) id, nombre, descripcion, activo
-            FROM linea_investigacion
-            WHERE activo = 1
-            ORDER BY id";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return (await conexion.QueryAsync<LineaInvestigacion>(sql, new { limite })).ToList();
+        var filas = await conexion.QueryAsync<LineaInvestigacion>(
+            "sp_listar_linea_investigacion",
+            commandType: CommandType.StoredProcedure);
+        return filas.Take(limite).ToList();
     }
 
     public async Task<LineaInvestigacion?> ObtenerPorIdAsync(int id)
     {
-        const string sql = @"
-            SELECT id, nombre, descripcion, activo
-            FROM linea_investigacion
-            WHERE id = @id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(sql, new { id });
+        return await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(
+            "sp_consultar_linea_investigacion",
+            new { Id = id },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> CrearAsync(LineaInvestigacion entidad)
     {
-        // OJO: NO incluimos la columna id — es IDENTITY, la base lo genera.
-        // SCOPE_IDENTITY() nos devuelve el id recién creado.
-        const string sql = @"
-            INSERT INTO linea_investigacion (nombre, descripcion, activo)
-            VALUES (@Nombre, @Descripcion, 1);
-            SELECT CAST(SCOPE_IDENTITY() AS INT);";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        var idGenerado = await conexion.ExecuteScalarAsync<int>(sql, entidad);
-        entidad.Id = idGenerado;
-        return idGenerado;
+        // El SP devuelve la fila insertada, la mapeamos para sacar el ID autogenerado
+        var insertada = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(
+            "sp_crear_linea_investigacion",
+            new { Nombre = entidad.Nombre, Descripcion = entidad.Descripcion },
+            commandType: CommandType.StoredProcedure);
+        return insertada?.Id ?? 0;
     }
 
     public async Task<int> ActualizarAsync(int id, Dictionary<string, object> datos)
     {
-        var asignaciones = new List<string>();
-        var parametros = new DynamicParameters();
-        parametros.Add("Id", id);
+        var actual = await ObtenerPorIdAsync(id);
+        if (actual == null) return 0;
 
-        if (datos.ContainsKey("Nombre"))
-        {
-            asignaciones.Add("nombre = @Nombre");
-            parametros.Add("Nombre", datos["Nombre"]);
-        }
-        if (datos.ContainsKey("Descripcion"))
-        {
-            asignaciones.Add("descripcion = @Descripcion");
-            parametros.Add("Descripcion", datos["Descripcion"]);
-        }
+        if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
+        if (datos.ContainsKey("Descripcion")) actual.Descripcion = datos["Descripcion"].ToString()!;
 
-        if (asignaciones.Count == 0) return 0;
-
-        var sql = $"UPDATE linea_investigacion SET {string.Join(", ", asignaciones)} WHERE id = @Id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, parametros);
+        return await conexion.ExecuteAsync(
+            "sp_actualizar_linea_investigacion",
+            new { Id = id, Nombre = actual.Nombre, Descripcion = actual.Descripcion },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<int> EliminarAsync(int id)
     {
-        const string sql = "UPDATE linea_investigacion SET activo = 0 WHERE id = @id AND activo = 1";
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(sql, new { id });
+        return await conexion.ExecuteAsync(
+            "sp_eliminar_linea_investigacion",
+            new { Id = id },
+            commandType: CommandType.StoredProcedure);
     }
 }
