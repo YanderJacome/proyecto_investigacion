@@ -32,9 +32,10 @@ builder.Services.AddScoped<IRepositorioUniversidad>(
 builder.Services.AddScoped<IRepositorioLineaInvestigacion>(
     _ => new RepositorioLineaInvestigacionSqlServer(cadenaConexion));
 
-// Repositorio de la v2 (Fase 3: docente)
-builder.Services.AddScoped<IRepositorioDocente>(
-    _ => new RepositorioDocenteSqlServer(cadenaConexion));
+// Repositorios (v2)
+builder.Services.AddScoped<IRepositorioDocente>(_ => new RepositorioDocenteSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioGrupo>(_ => new RepositorioGrupoSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioSemillero>(_ => new RepositorioSemilleroSqlServer(cadenaConexion));
 
 // Servicios de la v1 (6)
 builder.Services.AddScoped<IServicioAreaConocimiento, ServicioAreaConocimiento>();
@@ -44,8 +45,10 @@ builder.Services.AddScoped<IServicioTerminoClave, ServicioTerminoClave>();
 builder.Services.AddScoped<IServicioUniversidad, ServicioUniversidad>();
 builder.Services.AddScoped<IServicioLineaInvestigacion, ServicioLineaInvestigacion>();
 
-// Servicio de la v2 (Fase 3: docente)
+// Servicios (v2)
 builder.Services.AddScoped<IServicioDocente, ServicioDocente>();
+builder.Services.AddScoped<IServicioGrupo, ServicioGrupo>();
+builder.Services.AddScoped<IServicioSemillero, ServicioSemillero>();
 
 // Controladores y Swagger
 builder.Services.AddControllers();
