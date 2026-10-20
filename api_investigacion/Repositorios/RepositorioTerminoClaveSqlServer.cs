@@ -49,7 +49,7 @@ public class RepositorioTerminoClaveSqlServer : IRepositorioTerminoClave
         if (datos.ContainsKey("TerminoIngles")) actual.TerminoIngles = datos["TerminoIngles"]?.ToString();
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(
+        return await conexion.QueryFirstOrDefaultAsync(
             "sp_actualizar_termino_clave",
             new { Termino = termino, TerminoIngles = actual.TerminoIngles },
             commandType: CommandType.StoredProcedure);
