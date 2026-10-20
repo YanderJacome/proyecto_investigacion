@@ -51,7 +51,7 @@ public class RepositorioUniversidadSqlServer : IRepositorioUniversidad
         if (datos.ContainsKey("Ciudad")) actual.Ciudad = datos["Ciudad"].ToString()!;
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(
+        return await conexion.QueryFirstOrDefaultAsync(
             "sp_actualizar_universidad",
             new { Id = id, Nombre = actual.Nombre, Tipo = actual.Tipo, Ciudad = actual.Ciudad },
             commandType: CommandType.StoredProcedure);

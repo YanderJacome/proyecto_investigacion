@@ -51,7 +51,7 @@ public class RepositorioAreaConocimientoSqlServer : IRepositorioAreaConocimiento
         if (datos.ContainsKey("Disciplina")) actual.Disciplina = datos["Disciplina"].ToString()!;
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(
+        return await conexion.QueryFirstOrDefaultAsync(
             "sp_actualizar_area_conocimiento",
             new { Id = id, GranArea = actual.GranArea, Area = actual.Area, Disciplina = actual.Disciplina },
             commandType: CommandType.StoredProcedure);

@@ -49,7 +49,7 @@ public class RepositorioAreaAplicacionSqlServer : IRepositorioAreaAplicacion
         if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.ExecuteAsync(
+        return await conexion.QueryFirstOrDefaultAsync(
             "sp_actualizar_area_aplicacion",
             new { Id = id, Nombre = actual.Nombre },
             commandType: CommandType.StoredProcedure);
