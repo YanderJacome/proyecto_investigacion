@@ -18,7 +18,7 @@ var cadenaConexion = builder.Configuration.GetConnectionString("SqlServer")
 // interfaz. Todo lo demás recibe interfaces por constructor.
 // ---------------------------------------------------------------------------
 
-// Repositorios (6) — reciben la cadena de conexión por constructor
+// Repositorios de la v1 (6)
 builder.Services.AddScoped<IRepositorioAreaConocimiento>(
     _ => new RepositorioAreaConocimientoSqlServer(cadenaConexion));
 builder.Services.AddScoped<IRepositorioObjetivoDesarrollo>(
@@ -32,13 +32,20 @@ builder.Services.AddScoped<IRepositorioUniversidad>(
 builder.Services.AddScoped<IRepositorioLineaInvestigacion>(
     _ => new RepositorioLineaInvestigacionSqlServer(cadenaConexion));
 
-// Servicios (6) — reciben la interfaz del repositorio por constructor
+// Repositorio de la v2 (Fase 3: docente)
+builder.Services.AddScoped<IRepositorioDocente>(
+    _ => new RepositorioDocenteSqlServer(cadenaConexion));
+
+// Servicios de la v1 (6)
 builder.Services.AddScoped<IServicioAreaConocimiento, ServicioAreaConocimiento>();
 builder.Services.AddScoped<IServicioObjetivoDesarrollo, ServicioObjetivoDesarrollo>();
 builder.Services.AddScoped<IServicioAreaAplicacion, ServicioAreaAplicacion>();
 builder.Services.AddScoped<IServicioTerminoClave, ServicioTerminoClave>();
 builder.Services.AddScoped<IServicioUniversidad, ServicioUniversidad>();
 builder.Services.AddScoped<IServicioLineaInvestigacion, ServicioLineaInvestigacion>();
+
+// Servicio de la v2 (Fase 3: docente)
+builder.Services.AddScoped<IServicioDocente, ServicioDocente>();
 
 // Controladores y Swagger
 builder.Services.AddControllers();
@@ -74,10 +81,11 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
 
+// Diagnóstico: la versión ahora es "v2"
 app.MapGet("/", () => new
 {
     mensaje = "API Investigación — catálogos del módulo",
-    version = "v1",
+    version = "v2",
     contratos = "/swagger"
 });
 
