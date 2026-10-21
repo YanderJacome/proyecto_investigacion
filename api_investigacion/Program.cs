@@ -50,6 +50,22 @@ builder.Services.AddScoped<IServicioDocente, ServicioDocente>();
 builder.Services.AddScoped<IServicioGrupo, ServicioGrupo>();
 builder.Services.AddScoped<IServicioSemillero, ServicioSemillero>();
 
+// ── FASE 5: TABLAS PUENTE ──
+builder.Services.AddScoped<IRepositorioParticipaGrupo>(_ => new RepositorioParticipaGrupoSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioParticipaGrupo, ServicioParticipaGrupo>();
+builder.Services.AddScoped<IRepositorioParticipaSemillero>(_ => new RepositorioParticipaSemilleroSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioParticipaSemillero, ServicioParticipaSemillero>();
+builder.Services.AddScoped<IRepositorioGrupoLinea>(_ => new RepositorioGrupoLineaSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioGrupoLinea, ServicioGrupoLinea>();
+builder.Services.AddScoped<IRepositorioSemilleroLinea>(_ => new RepositorioSemilleroLineaSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioSemilleroLinea, ServicioSemilleroLinea>();
+builder.Services.AddScoped<IRepositorioAcLinea>(_ => new RepositorioAcLineaSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioAcLinea, ServicioAcLinea>();
+builder.Services.AddScoped<IRepositorioOdsLinea>(_ => new RepositorioOdsLineaSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioOdsLinea, ServicioOdsLinea>();
+builder.Services.AddScoped<IRepositorioAaLinea>(_ => new RepositorioAaLineaSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioAaLinea, ServicioAaLinea>();
+
 // Controladores y Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
