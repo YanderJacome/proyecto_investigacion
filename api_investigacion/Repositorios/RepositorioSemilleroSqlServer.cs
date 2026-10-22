@@ -39,28 +39,32 @@ public class RepositorioSemilleroSqlServer : IRepositorioSemillero
         }
     }
 
-    public async Task<int> ActualizarAsync(int id, Dictionary<string, object> datos)
+   public async Task<int> ActualizarAsync(int id, Dictionary<string, object> datos)
+{
+    var actual = await ObtenerPorIdAsync(id);
+    if (actual == null) return 0;
+
+    if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
+    if (datos.ContainsKey("FechaFundacion")) actual.FechaFundacion = Convert.ToDateTime(datos["FechaFundacion"]);
+    if (datos.ContainsKey("GrupoInvestigacion")) actual.GrupoInvestigacion = Convert.ToInt32(datos["GrupoInvestigacion"]);
+
+    try
     {
-        var actual = await ObtenerPorIdAsync(id);
-        if (actual == null) return 0;
-
-        if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
-        if (datos.ContainsKey("FechaFundacion")) actual.FechaFundacion = Convert.ToDateTime(datos["FechaFundacion"]);
-        if (datos.ContainsKey("GrupoInvestigacion")) actual.GrupoInvestigacion = Convert.ToInt32(datos["GrupoInvestigacion"]);
-
-        try
-        {
-            await using var conexion = new SqlConnection(_cadenaConexion);
-            var actualizado = await conexion.QueryFirstOrDefaultAsync<Semillero>("sp_actualizar_semillero", 
-                new { Id = id, Nombre = actual.Nombre, FechaFundacion = actual.FechaFundacion, GrupoInvestigacion = actual.GrupoInvestigacion }, 
-                commandType: CommandType.StoredProcedure);
-            return actualizado != null ? 1 : 0;
-        }
-        catch (SqlException ex) when (ex.Number == 547)
-        {
-            throw new ConflictoExcepcion("El grupo de investigación especificado no existe.");
-        }
+        await using var conexion = new SqlConnection(_cadenaConexion);
+        
+        // CAMBIO AQUÍ: Usamos ExecuteAsync
+        var filasAfectadas = await conexion.ExecuteAsync(
+            "sp_actualizar_semillero", 
+            new { Id = id, Nombre = actual.Nombre, FechaFundacion = actual.FechaFundacion, GrupoInvestigacion = actual.GrupoInvestigacion }, 
+            commandType: CommandType.StoredProcedure);
+            
+        return filasAfectadas;
     }
+    catch (SqlException ex) when (ex.Number == 547)
+    {
+        throw new ConflictoExcepcion("El grupo de investigación especificado no existe.");
+    }
+}
 
     public async Task<int> EliminarAsync(int id)
     {

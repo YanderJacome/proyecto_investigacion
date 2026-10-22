@@ -40,32 +40,36 @@ public class RepositorioGrupoSqlServer : IRepositorioGrupo
     }
 
     public async Task<int> ActualizarAsync(int id, Dictionary<string, object> datos)
+{
+    var actual = await ObtenerPorIdAsync(id);
+    if (actual == null) return 0;
+
+    if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
+    if (datos.ContainsKey("UrlGruplac")) actual.UrlGruplac = datos["UrlGruplac"]?.ToString();
+    if (datos.ContainsKey("Categoria")) actual.Categoria = datos["Categoria"]?.ToString();
+    if (datos.ContainsKey("Convocatoria")) actual.Convocatoria = datos["Convocatoria"]?.ToString();
+    if (datos.ContainsKey("FechaFundacion")) actual.FechaFundacion = Convert.ToDateTime(datos["FechaFundacion"]);
+    if (datos.ContainsKey("Universidsad")) actual.Universidsad = datos["Universidsad"] == null ? null : Convert.ToInt32(datos["Universidsad"]);
+    if (datos.ContainsKey("Interno")) actual.Interno = Convert.ToByte(datos["Interno"]);
+    if (datos.ContainsKey("Ambito")) actual.Ambito = datos["Ambito"].ToString()!;
+
+    try
     {
-        var actual = await ObtenerPorIdAsync(id);
-        if (actual == null) return 0;
-
-        if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
-        if (datos.ContainsKey("UrlGruplac")) actual.UrlGruplac = datos["UrlGruplac"]?.ToString();
-        if (datos.ContainsKey("Categoria")) actual.Categoria = datos["Categoria"]?.ToString();
-        if (datos.ContainsKey("Convocatoria")) actual.Convocatoria = datos["Convocatoria"]?.ToString();
-        if (datos.ContainsKey("FechaFundacion")) actual.FechaFundacion = Convert.ToDateTime(datos["FechaFundacion"]);
-        if (datos.ContainsKey("Universidsad")) actual.Universidsad = datos["Universidsad"] == null ? null : Convert.ToInt32(datos["Universidsad"]);
-        if (datos.ContainsKey("Interno")) actual.Interno = Convert.ToByte(datos["Interno"]);
-        if (datos.ContainsKey("Ambito")) actual.Ambito = datos["Ambito"].ToString()!;
-
-        try
-        {
-            await using var conexion = new SqlConnection(_cadenaConexion);
-            var actualizado = await conexion.QueryFirstOrDefaultAsync<GrupoInvestigacion>("sp_actualizar_grupo", 
-                new { Id = id, Nombre = actual.Nombre, UrlGruplac = actual.UrlGruplac, Categoria = actual.Categoria, Convocatoria = actual.Convocatoria, FechaFundacion = actual.FechaFundacion, Universidsad = actual.Universidsad, Interno = actual.Interno, Ambito = actual.Ambito }, 
-                commandType: CommandType.StoredProcedure);
-            return actualizado != null ? 1 : 0;
-        }
-        catch (SqlException ex) when (ex.Number == 547)
-        {
-            throw new ConflictoExcepcion("La universidad especificada no existe.");
-        }
+        await using var conexion = new SqlConnection(_cadenaConexion);
+        
+        // ✅ ExecuteAsync devuelve las filas afectadas (int)
+        var filasAfectadas = await conexion.ExecuteAsync(
+            "sp_actualizar_grupo", 
+            new { Id = id, Nombre = actual.Nombre, UrlGruplac = actual.UrlGruplac, Categoria = actual.Categoria, Convocatoria = actual.Convocatoria, FechaFundacion = actual.FechaFundacion, Universidsad = actual.Universidsad, Interno = actual.Interno, Ambito = actual.Ambito }, 
+            commandType: CommandType.StoredProcedure);
+            
+        return filasAfectadas;
     }
+    catch (SqlException ex) when (ex.Number == 547)
+    {
+        throw new ConflictoExcepcion("La universidad especificada no existe.");
+    }
+}
 
     public async Task<int> EliminarAsync(int id)
     {
