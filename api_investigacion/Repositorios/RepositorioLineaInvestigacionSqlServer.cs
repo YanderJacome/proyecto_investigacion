@@ -52,7 +52,7 @@ public class RepositorioLineaInvestigacionSqlServer : IRepositorioLineaInvestiga
         if (datos.ContainsKey("Descripcion")) actual.Descripcion = datos["Descripcion"].ToString()!;
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.QueryFirstOrDefaultAsync(
+        return await conexion.ExecuteAsync(
             "sp_actualizar_linea_investigacion",
             new { Id = id, Nombre = actual.Nombre, Descripcion = actual.Descripcion },
             commandType: CommandType.StoredProcedure);

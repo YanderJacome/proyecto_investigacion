@@ -50,7 +50,7 @@ public class RepositorioObjetivoDesarrolloSqlServer : IRepositorioObjetivoDesarr
         if (datos.ContainsKey("Categoria")) actual.Categoria = datos["Categoria"].ToString()!;
 
         await using var conexion = new SqlConnection(_cadenaConexion);
-        return await conexion.QueryFirstOrDefaultAsync(
+        return await conexion.ExecuteAsync(
             "sp_actualizar_objetivo_desarrollo_sostenible",
             new { Id = id, Nombre = actual.Nombre, Categoria = actual.Categoria },
             commandType: CommandType.StoredProcedure);
