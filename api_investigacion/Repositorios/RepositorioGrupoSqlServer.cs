@@ -44,23 +44,57 @@ public class RepositorioGrupoSqlServer : IRepositorioGrupo
     var actual = await ObtenerPorIdAsync(id);
     if (actual == null) return 0;
 
-    if (datos.ContainsKey("Nombre")) actual.Nombre = datos["Nombre"].ToString()!;
-    if (datos.ContainsKey("UrlGruplac")) actual.UrlGruplac = datos["UrlGruplac"]?.ToString();
-    if (datos.ContainsKey("Categoria")) actual.Categoria = datos["Categoria"]?.ToString();
-    if (datos.ContainsKey("Convocatoria")) actual.Convocatoria = datos["Convocatoria"]?.ToString();
-    if (datos.ContainsKey("FechaFundacion")) actual.FechaFundacion = Convert.ToDateTime(datos["FechaFundacion"]);
-    if (datos.ContainsKey("Universidsad")) actual.Universidsad = datos["Universidsad"] == null ? null : Convert.ToInt32(datos["Universidsad"]);
-    if (datos.ContainsKey("Interno")) actual.Interno = Convert.ToByte(datos["Interno"]);
-    if (datos.ContainsKey("Ambito")) actual.Ambito = datos["Ambito"].ToString()!;
+    if (datos.TryGetValue("Nombre", out var nombre) && nombre != null) 
+        actual.Nombre = nombre.ToString()!;
+
+    if (datos.TryGetValue("UrlGruplac", out var urlGruplac))
+        actual.UrlGruplac = (urlGruplac == null || urlGruplac == DBNull.Value || string.IsNullOrEmpty(urlGruplac.ToString())) 
+            ? null 
+            : urlGruplac.ToString();
+
+    if (datos.TryGetValue("Categoria", out var categoria))
+        actual.Categoria = (categoria == null || categoria == DBNull.Value || string.IsNullOrEmpty(categoria.ToString())) 
+            ? null 
+            : categoria.ToString();
+
+    if (datos.TryGetValue("Convocatoria", out var convocatoria))
+        actual.Convocatoria = (convocatoria == null || convocatoria == DBNull.Value || string.IsNullOrEmpty(convocatoria.ToString())) 
+            ? null 
+            : convocatoria.ToString();
+
+    if (datos.TryGetValue("FechaFundacion", out var fechaFundacion) && fechaFundacion != null && fechaFundacion != DBNull.Value) 
+        actual.FechaFundacion = Convert.ToDateTime(fechaFundacion);
+
+    if (datos.TryGetValue("Universidsad", out var universidad))
+    {
+        actual.Universidsad = (universidad == null || universidad == DBNull.Value || string.IsNullOrEmpty(universidad.ToString())) 
+            ? null 
+            : Convert.ToInt32(universidad);
+    }
+
+    if (datos.TryGetValue("Interno", out var interno) && interno != null && interno != DBNull.Value) 
+        actual.Interno = Convert.ToByte(interno);
+
+    if (datos.TryGetValue("Ambito", out var ambito) && ambito != null) 
+        actual.Ambito = ambito.ToString()!;
 
     try
     {
         await using var conexion = new SqlConnection(_cadenaConexion);
         
-        // ✅ ExecuteAsync devuelve las filas afectadas (int)
         var filasAfectadas = await conexion.ExecuteAsync(
             "sp_actualizar_grupo", 
-            new { Id = id, Nombre = actual.Nombre, UrlGruplac = actual.UrlGruplac, Categoria = actual.Categoria, Convocatoria = actual.Convocatoria, FechaFundacion = actual.FechaFundacion, Universidsad = actual.Universidsad, Interno = actual.Interno, Ambito = actual.Ambito }, 
+            new { 
+                Id = id, 
+                Nombre = actual.Nombre, 
+                UrlGruplac = actual.UrlGruplac, 
+                Categoria = actual.Categoria, 
+                Convocatoria = actual.Convocatoria, 
+                FechaFundacion = actual.FechaFundacion, 
+                Universidsad = actual.Universidsad, 
+                Interno = actual.Interno, 
+                Ambito = actual.Ambito 
+            }, 
             commandType: CommandType.StoredProcedure);
             
         return filasAfectadas;

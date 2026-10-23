@@ -67,32 +67,64 @@ public class RepositorioDocenteSqlServer : IRepositorioDocente
         }
     }
     
-    public async Task<int> ActualizarAsync(int cedula, Dictionary<string, object> datos)
+   public async Task<int> ActualizarAsync(int cedula, Dictionary<string, object> datos)
 {
     var actual = await ObtenerPorIdAsync(cedula);
     if (actual == null) return 0;
 
-    if (datos.ContainsKey("Nombres")) actual.Nombres = datos["Nombres"].ToString()!;
-    if (datos.ContainsKey("Apellidos")) actual.Apellidos = datos["Apellidos"].ToString()!;
-    if (datos.ContainsKey("Genero")) actual.Genero = datos["Genero"].ToString()!;
-    if (datos.ContainsKey("Cargo")) actual.Cargo = datos["Cargo"].ToString()!;
-    if (datos.ContainsKey("FechaNacimiento")) actual.FechaNacimiento = Convert.ToDateTime(datos["FechaNacimiento"]);
-    if (datos.ContainsKey("Correo")) actual.Correo = datos["Correo"].ToString()!;
-    if (datos.ContainsKey("Telefono")) actual.Telefono = datos["Telefono"].ToString()!;
-    if (datos.ContainsKey("UrlCvlac")) actual.UrlCvlac = datos["UrlCvlac"].ToString()!;
-    if (datos.ContainsKey("FechaActualizacion")) actual.FechaActualizacion = Convert.ToDateTime(datos["FechaActualizacion"]);
-    if (datos.ContainsKey("Escalafon")) actual.Escalafon = datos["Escalafon"].ToString()!;
-    if (datos.ContainsKey("Perfil")) actual.Perfil = datos["Perfil"].ToString()!;
-    if (datos.ContainsKey("CatMinciencia")) actual.CatMinciencia = datos["CatMinciencia"]?.ToString();
-    if (datos.ContainsKey("ConvMinciencia")) actual.ConvMinciencia = datos["ConvMinciencia"].ToString()!;
-    if (datos.ContainsKey("Nacionalidaad")) actual.Nacionalidaad = datos["Nacionalidaad"].ToString()!;
-    if (datos.ContainsKey("LineaInvestigacionPrincipal")) actual.LineaInvestigacionPrincipal = datos["LineaInvestigacionPrincipal"] == null ? null : Convert.ToInt32(datos["LineaInvestigacionPrincipal"]);
+    if (datos.TryGetValue("Nombres", out var nombres) && nombres != null) 
+        actual.Nombres = nombres.ToString()!;
+
+    if (datos.TryGetValue("Apellidos", out var apellidos) && apellidos != null) 
+        actual.Apellidos = apellidos.ToString()!;
+
+    if (datos.TryGetValue("Genero", out var genero) && genero != null) 
+        actual.Genero = genero.ToString()!;
+
+    if (datos.TryGetValue("Cargo", out var cargo) && cargo != null) 
+        actual.Cargo = cargo.ToString()!;
+
+    if (datos.TryGetValue("FechaNacimiento", out var fechaNac) && fechaNac != null && fechaNac != DBNull.Value) 
+        actual.FechaNacimiento = Convert.ToDateTime(fechaNac);
+
+    if (datos.TryGetValue("Correo", out var correo) && correo != null) 
+        actual.Correo = correo.ToString()!;
+
+    if (datos.TryGetValue("Telefono", out var telefono) && telefono != null) 
+        actual.Telefono = telefono.ToString()!;
+
+    if (datos.TryGetValue("UrlCvlac", out var urlCvlac) && urlCvlac != null) 
+        actual.UrlCvlac = urlCvlac.ToString()!;
+
+    if (datos.TryGetValue("FechaActualizacion", out var fechaAct) && fechaAct != null && fechaAct != DBNull.Value) 
+        actual.FechaActualizacion = Convert.ToDateTime(fechaAct);
+
+    if (datos.TryGetValue("Escalafon", out var escalafon) && escalafon != null) 
+        actual.Escalafon = escalafon.ToString()!;
+
+    if (datos.TryGetValue("Perfil", out var perfil) && perfil != null) 
+        actual.Perfil = perfil.ToString()!;
+
+    if (datos.TryGetValue("CatMinciencia", out var catMin)) 
+        actual.CatMinciencia = catMin?.ToString();
+
+    if (datos.TryGetValue("ConvMinciencia", out var convMin) && convMin != null) 
+        actual.ConvMinciencia = convMin.ToString()!;
+
+    if (datos.TryGetValue("Nacionalidaad", out var nac) && nac != null) 
+        actual.Nacionalidaad = nac.ToString()!;
+
+    if (datos.TryGetValue("LineaInvestigacionPrincipal", out var linea))
+    {
+        actual.LineaInvestigacionPrincipal = (linea == null || linea == DBNull.Value || string.IsNullOrEmpty(linea.ToString())) 
+            ? null 
+            : Convert.ToInt32(linea);
+    }
 
     try
     {
         await using var conexion = new SqlConnection(_cadenaConexion);
         
-        // CAMBIO AQUÍ: Usamos ExecuteAsync para obtener las filas afectadas
         var filasAfectadas = await conexion.ExecuteAsync(
             "sp_actualizar_docente",
             new 
