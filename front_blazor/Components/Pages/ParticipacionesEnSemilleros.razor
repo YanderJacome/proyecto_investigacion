@@ -1,0 +1,148 @@
+@page "/participa-semillero"
+@using FrontInvestigacion.Servicios
+@inject ServicioParticipaSemillero Servicio
+@inject ServicioDocente ServicioDocente
+@inject ServicioSemillero ServicioSemillero
+
+<h2>Participaciones en Semilleros</h2>
+
+@if (cargando) { <p class="cargando">Cargando…</p> }
+else
+{
+    @if (errores.Count > 0) { <div class="alerta alerta-error"><strong>No se pudo guardar:</strong><ul>@foreach (var e in errores) { <li>@e</li> }</ul></div> }
+    @if (mensajeExito is not null) { <div class="alerta alerta-exito">@mensajeExito</div> }
+
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count participaciones registradas</span>
+        @if (!creando) { <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button> }
+    </div>
+
+    @if (creando)
+    {
+        <div class="formulario">
+            <h3>Agregar participación</h3>
+            <div class="campo">
+                <label>Docente<span class="obligatorio">*</span></label>
+                <select @bind="form.Docente">
+                    <option value="0">Seleccione un docente</option>
+                    @foreach (var d in docentes) { <option value="@d.Cedula">@d.Nombres @d.Apellidos</option> }
+                </select>
+            </div>
+            <div class="campo">
+                <label>Semillero<span class="obligatorio">*</span></label>
+                <select @bind="form.Semillero">
+                    <option value="0">Seleccione un semillero</option>
+                    @foreach (var s in semilleros) { <option value="@s.Id">@s.Nombre</option> }
+                </select>
+            </div>
+            <div class="campo">
+                <label>Rol<span class="obligatorio">*</span></label>
+                <input @bind="form.Rol" />
+            </div>
+            <div class="campo">
+                <label>Fecha Inicio<span class="obligatorio">*</span></label>
+                <input type="date" @bind="form.FechaInicio" />
+            </div>
+
+            <div class="botones-formulario">
+                <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">Agregar</button>
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (idDocenteARetirar > 0 && idSemilleroARetirar > 0)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar esta participación del catálogo?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="CancelarRetirar">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (filas.Count == 0) { <div class="estado-vacio"><p>No hay participaciones registradas.</p></div> }
+    else
+    {
+        <table class="tabla">
+            <thead><tr><th>Docente</th><th>Semillero</th><th>Rol</th><th>Fecha Inicio</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@(docentes.FirstOrDefault(d => d.Cedula == f.Docente)?.Nombres ?? "Desconocido")</td>
+                        <td>@(semilleros.FirstOrDefault(s => s.Id == f.Semillero)?.Nombre ?? "Desconocido")</td>
+                        <td>@f.Rol</td>
+                        <td>@f.FechaInicio.ToShortDateString()</td>
+                        <td class="acciones">
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => AbrirRetirar(f)">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private List<ServicioParticipaSemillero.ParticipaSemillero> filas = new();
+    private List<ServicioDocente.Docente> docentes = new();
+    private List<ServicioSemillero.Semillero> semilleros = new();
+    
+    private ServicioParticipaSemillero.ParticipaSemillero form = new();
+    private bool cargando = true, creando = false, guardando = false;
+    private string? mensajeExito;
+    private List<string> errores = new();
+    
+    private int idDocenteARetirar = 0;
+    private int idSemilleroARetirar = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        cargando = false;
+    }
+
+    private async Task CargarDatos()
+    {
+        var t1 = Servicio.ListarAsync();
+        var t2 = ServicioDocente.ListarAsync();
+        var t3 = ServicioSemillero.ListarAsync();
+        await Task.WhenAll(t1, t2, t3);
+
+        if (t1.Result.Ok) filas = t1.Result.Datos ?? new();
+        if (t2.Result.Ok) docentes = t2.Result.Datos ?? new();
+        if (t3.Result.Ok) semilleros = t3.Result.Datos ?? new();
+    }
+
+    private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
+    private void AbrirCrear() { LimpiarMensajes(); form = new(); creando = true; }
+    private void Cancelar() { creando = false; LimpiarMensajes(); }
+    private void CancelarRetirar() { idDocenteARetirar = 0; idSemilleroARetirar = 0; }
+    
+    private void AbrirRetirar(ServicioParticipaSemillero.ParticipaSemillero f) 
+    { 
+        LimpiarMensajes(); 
+        idDocenteARetirar = f.Docente; 
+        idSemilleroARetirar = f.Semillero; 
+    }
+
+    private async Task GuardarCrear()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await Servicio.CrearAsync(form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Participación agregada."; creando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task ConfirmarRetirar()
+    {
+        LimpiarMensajes();
+        var r = await Servicio.EliminarAsync(idDocenteARetirar, idSemilleroARetirar);
+        CancelarRetirar();
+        if (r.Ok) { mensajeExito = "Participación retirada."; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+}

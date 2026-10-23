@@ -1,0 +1,138 @@
+@page "/aa-linea"
+@using FrontInvestigacion.Servicios
+@inject ServicioAaLinea Servicio
+@inject ServicioAreaAplicacion ServicioAreaAplicacion
+@inject ServicioLineaInvestigacion ServicioLinea
+
+<h2>Áreas de Aplicación por Línea</h2>
+
+@if (cargando) { <p class="cargando">Cargando…</p> }
+else
+{
+    @if (errores.Count > 0) { <div class="alerta alerta-error"><strong>No se pudo guardar:</strong><ul>@foreach (var e in errores) { <li>@e</li> }</ul></div> }
+    @if (mensajeExito is not null) { <div class="alerta alerta-exito">@mensajeExito</div> }
+
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count registros</span>
+        @if (!creando) { <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button> }
+    </div>
+
+    @if (creando)
+    {
+        <div class="formulario">
+            <h3>Asignar área de aplicación a línea</h3>
+            <div class="campo">
+                <label>Área de aplicación<span class="obligatorio">*</span></label>
+                <select @bind="form.AreaAplicacion">
+                    <option value="0">Seleccione un área</option>
+                    @foreach (var a in areas) { <option value="@a.Id">@a.Nombre</option> }
+                </select>
+            </div>
+            <div class="campo">
+                <label>Línea de investigación<span class="obligatorio">*</span></label>
+                <select @bind="form.LineaInvestigacion">
+                    <option value="0">Seleccione una línea</option>
+                    @foreach (var l in lineas) { <option value="@l.Id">@l.Nombre</option> }
+                </select>
+            </div>
+
+            <div class="botones-formulario">
+                <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">Agregar</button>
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (idAreaARetirar > 0 && idLineaARetirar > 0)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar esta asignación?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="CancelarRetirar">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (filas.Count == 0) { <div class="estado-vacio"><p>No hay asignaciones registradas.</p></div> }
+    else
+    {
+        <table class="tabla">
+            <thead><tr><th>Área de aplicación</th><th>Línea de investigación</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@(areas.FirstOrDefault(a => a.Id == f.AreaAplicacion)?.Nombre ?? "Desconocida")</td>
+                        <td>@(lineas.FirstOrDefault(l => l.Id == f.LineaInvestigacion)?.Nombre ?? "Desconocida")</td>
+                        <td class="acciones">
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => AbrirRetirar(f)">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private List<ServicioAaLinea.AaLinea> filas = new();
+    private List<ServicioAreaAplicacion.AreaAplicacion> areas = new();
+    private List<ServicioLineaInvestigacion.Linea> lineas = new();
+    
+    private ServicioAaLinea.AaLinea form = new();
+    private bool cargando = true, creando = false, guardando = false;
+    private string? mensajeExito;
+    private List<string> errores = new();
+    
+    private int idAreaARetirar = 0;
+    private int idLineaARetirar = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        cargando = false;
+    }
+
+    private async Task CargarDatos()
+    {
+        var t1 = Servicio.ListarAsync();
+        var t2 = ServicioAreaAplicacion.ListarAsync();
+        var t3 = ServicioLinea.ListarAsync();
+        await Task.WhenAll(t1, t2, t3);
+
+        if (t1.Result.Ok) filas = t1.Result.Datos ?? new();
+        if (t2.Result.Ok) areas = t2.Result.Datos ?? new();
+        if (t3.Result.Ok) lineas = t3.Result.Datos ?? new();
+    }
+
+    private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
+    private void AbrirCrear() { LimpiarMensajes(); form = new(); creando = true; }
+    private void Cancelar() { creando = false; LimpiarMensajes(); }
+    private void CancelarRetirar() { idAreaARetirar = 0; idLineaARetirar = 0; }
+    
+    private void AbrirRetirar(ServicioAaLinea.AaLinea f) 
+    { 
+        LimpiarMensajes(); 
+        idAreaARetirar = f.AreaAplicacion; 
+        idLineaARetirar = f.LineaInvestigacion; 
+    }
+
+    private async Task GuardarCrear()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await Servicio.CrearAsync(form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Asignación agregada."; creando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task ConfirmarRetirar()
+    {
+        LimpiarMensajes();
+        var r = await Servicio.EliminarAsync(idAreaARetirar, idLineaARetirar);
+        CancelarRetirar();
+        if (r.Ok) { mensajeExito = "Asignación retirada."; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+}

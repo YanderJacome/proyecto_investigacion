@@ -32,6 +32,14 @@ builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioLineaInvestigaci
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioDocente>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioGrupo>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSemillero>();
+// Fase 7: Tablas Puente
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioParticipaGrupo>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioGrupoLinea>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioParticipaSemillero>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSemilleroLinea>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAcLinea>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioOdsLinea>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAaLinea>();
 
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");

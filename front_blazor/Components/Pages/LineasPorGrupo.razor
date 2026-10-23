@@ -1,0 +1,146 @@
+@page "/grupo-linea"
+@using FrontInvestigacion.Servicios
+@inject ServicioGrupoLinea Servicio
+@inject ServicioGrupo ServicioGrupo
+@inject ServicioLineaInvestigacion ServicioLinea
+
+<h2>Líneas por Grupo</h2>
+
+@if (cargando) { <p class="cargando">Cargando…</p> }
+else
+{
+    @if (errores.Count > 0) { <div class="alerta alerta-error"><strong>No se pudo guardar:</strong><ul>@foreach (var e in errores) { <li>@e</li> }</ul></div> }
+    @if (mensajeExito is not null) { <div class="alerta alerta-exito">@mensajeExito</div> }
+
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count registros</span>
+        @if (!creando) { <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button> }
+    </div>
+
+    @if (creando)
+    {
+        <div class="formulario">
+            <h3>Asignar línea a grupo</h3>
+            <div class="campo">
+                <label>Grupo<span class="obligatorio">*</span></label>
+                <select @bind="form.GrupoInvestigacion">
+                    <option value="0">Seleccione un grupo</option>
+                    @foreach (var g in grupos)
+                    {
+                        <option value="@g.Id">@g.Nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="campo">
+                <label>Línea de investigación<span class="obligatorio">*</span></label>
+                <select @bind="form.LineaInvestigacion">
+                    <option value="0">Seleccione una línea</option>
+                    @foreach (var l in lineas)
+                    {
+                        <option value="@l.Id">@l.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="botones-formulario">
+                <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">Agregar</button>
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (idGrupoARetirar > 0 && idLineaARetirar > 0)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar esta asignación?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="CancelarRetirar">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (filas.Count == 0) { <div class="estado-vacio"><p>No hay asignaciones registradas.</p></div> }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr><th>Grupo</th><th>Línea de investigación</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@(grupos.FirstOrDefault(g => g.Id == f.GrupoInvestigacion)?.Nombre ?? "Desconocido")</td>
+                        <td>@(lineas.FirstOrDefault(l => l.Id == f.LineaInvestigacion)?.Nombre ?? "Desconocida")</td>
+                        <td class="acciones">
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => AbrirRetirar(f)">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private List<ServicioGrupoLinea.GrupoLinea> filas = new();
+    private List<ServicioGrupo.Grupo> grupos = new();
+    private List<ServicioLineaInvestigacion.Linea> lineas = new();
+    
+    private ServicioGrupoLinea.GrupoLinea form = new();
+    private bool cargando = true, creando = false, guardando = false;
+    private string? mensajeExito;
+    private List<string> errores = new();
+    
+    private int idGrupoARetirar = 0;
+    private int idLineaARetirar = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        cargando = false;
+    }
+
+    private async Task CargarDatos()
+    {
+        var t1 = Servicio.ListarAsync();
+        var t2 = ServicioGrupo.ListarAsync();
+        var t3 = ServicioLinea.ListarAsync();
+        await Task.WhenAll(t1, t2, t3);
+
+        if (t1.Result.Ok) filas = t1.Result.Datos ?? new();
+        if (t2.Result.Ok) grupos = t2.Result.Datos ?? new();
+        if (t3.Result.Ok) lineas = t3.Result.Datos ?? new();
+    }
+
+    private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
+    private void AbrirCrear() { LimpiarMensajes(); form = new(); creando = true; }
+    private void Cancelar() { creando = false; LimpiarMensajes(); }
+    private void CancelarRetirar() { idGrupoARetirar = 0; idLineaARetirar = 0; }
+    
+    private void AbrirRetirar(ServicioGrupoLinea.GrupoLinea f) 
+    { 
+        LimpiarMensajes(); 
+        idGrupoARetirar = f.GrupoInvestigacion; 
+        idLineaARetirar = f.LineaInvestigacion; 
+    }
+
+    private async Task GuardarCrear()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await Servicio.CrearAsync(form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Asignación agregada."; creando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task ConfirmarRetirar()
+    {
+        LimpiarMensajes();
+        var r = await Servicio.EliminarAsync(idGrupoARetirar, idLineaARetirar);
+        CancelarRetirar();
+        if (r.Ok) { mensajeExito = "Asignación retirada."; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+}
