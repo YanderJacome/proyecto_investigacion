@@ -21,13 +21,18 @@ builder.Services.AddScoped(sp => new HttpClient
 {
     BaseAddress = new Uri(apiBaseUrl)
 });
-
+//Servicios de la V1
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAreaConocimiento>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioObjetivoDesarrollo>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAreaAplicacion>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioTerminoClave>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioUniversidad>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioLineaInvestigacion>();
+//Servicios de la V2
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioDocente>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioGrupo>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSemillero>();
+
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");
 

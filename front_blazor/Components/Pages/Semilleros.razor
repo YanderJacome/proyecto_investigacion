@@ -1,0 +1,169 @@
+@page "/semilleros"
+@using FrontInvestigacion.Servicios
+@inject ServicioSemillero ServicioSemillero
+@inject ServicioGrupo ServicioGrupo
+
+<h2>Semilleros</h2>
+
+@if (cargando)
+{
+    <p class="cargando">Cargando el catálogo…</p>
+}
+else
+{
+    @if (errores.Count > 0) { <div class="alerta alerta-error"><strong>No se pudo guardar:</strong><ul>@foreach (var e in errores) { <li>@e</li> }</ul></div> }
+    @if (mensajeExito is not null) { <div class="alerta alerta-exito">@mensajeExito</div> }
+
+    <div class="barra-acciones">
+        <span class="texto-pequeno">@filas.Count semilleros en el catálogo</span>
+        @if (!editando && !creando) { <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button> }
+    </div>
+
+    @if (creando || editando)
+    {
+        <div class="formulario">
+            <h3>@(creando ? "Agregar semillero" : "Editar semillero")</h3>
+            <div class="campo">
+                <label>ID<span class="obligatorio">*</span></label>
+                <input type="number" @bind="form.Id" disabled="@editando" />
+            </div>
+            <div class="campo">
+                <label>Nombre<span class="obligatorio">*</span></label>
+                <input @bind="form.Nombre" />
+            </div>
+            <div class="campo">
+                <label>Grupo de Investigación<span class="obligatorio">*</span></label>
+                <select @bind="form.GrupoInvestigacion">
+                    @* Sin opción vacía porque es OBLIGATORIO *@
+                    @foreach (var grupo in grupos)
+                    {
+                        <option value="@grupo.Id">@grupo.Nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="campo">
+                <label>Fecha Fundación<span class="obligatorio">*</span></label>
+                <input type="date" @bind="form.FechaFundacion" />
+            </div>
+
+            <div class="botones-formulario">
+                @if (creando) { <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">Agregar la ficha</button> }
+                else
+                {
+                    <button class="boton boton-exito" @onclick="GuardarCompleto" disabled="@guardando">Guardar la ficha completa</button>
+                    <button class="boton boton-primario" @onclick="GuardarParcial" disabled="@guardando">Guardar solo lo que cambié</button>
+                }
+                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (idARetirar is not null)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar el semillero <strong>@idARetirar</strong> del catálogo?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="() => idARetirar = null">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @if (filas.Count == 0) { <div class="estado-vacio"><p>El catálogo está vacío.</p></div> }
+    else
+    {
+        <table class="tabla">
+            <thead>
+                <tr><th>ID</th><th>Nombre</th><th>Grupo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in filas)
+                {
+                    <tr>
+                        <td>@f.Id</td>
+                        <td>@f.Nombre</td>
+                        <td>@(grupos.FirstOrDefault(g => g.Id == f.GrupoInvestigacion)?.Nombre ?? "Desconocido")</td>
+                        <td class="acciones">
+                            <button class="boton boton-primario boton-pequeno" @onclick="() => AbrirEditar(f)">Editar</button>
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => idARetirar = f.Id">Retirar</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private List<ServicioSemillero.Semillero> filas = new();
+    private List<ServicioGrupo.Grupo> grupos = new();
+    private ServicioSemillero.Semillero form = new();
+    private bool cargando = true, creando = false, editando = false, guardando = false;
+    private string? mensajeExito;
+    private int? idARetirar;
+    private List<string> errores = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+        cargando = false;
+    }
+
+    private async Task CargarDatos()
+    {
+        var tareaSemilleros = ServicioSemillero.ListarAsync();
+        var tareaGrupos = ServicioGrupo.ListarAsync();
+        await Task.WhenAll(tareaSemilleros, tareaGrupos);
+
+        if (tareaSemilleros.Result.Ok) filas = tareaSemilleros.Result.Datos ?? new();
+        else errores = tareaSemilleros.Result.Errores;
+
+        if (tareaGrupos.Result.Ok) grupos = tareaGrupos.Result.Datos ?? new();
+    }
+
+    private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
+    private void AbrirCrear() { LimpiarMensajes(); form = new(); creando = true; editando = false; }
+    private void AbrirEditar(ServicioSemillero.Semillero f) { LimpiarMensajes(); form = f; editando = true; creando = false; }
+    private void Cancelar() { creando = false; editando = false; LimpiarMensajes(); }
+
+    private async Task GuardarCrear()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await ServicioSemillero.CrearAsync(form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Semillero creado."; creando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task GuardarCompleto()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await ServicioSemillero.ReemplazarAsync(form.Id, form);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Semillero reemplazado."; editando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task GuardarParcial()
+    {
+        LimpiarMensajes(); guardando = true;
+        var cambios = new Dictionary<string, object?>();
+        if (!string.IsNullOrWhiteSpace(form.Nombre)) cambios["nombre"] = form.Nombre;
+        if (form.GrupoInvestigacion > 0) cambios["grupoInvestigacion"] = form.GrupoInvestigacion;
+
+        var r = await ServicioSemillero.ActualizarParcialAsync(form.Id, cambios);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Semillero actualizado."; editando = false; await CargarDatos(); }
+        else errores = r.Errores;
+    }
+
+    private async Task ConfirmarRetirar()
+{
+    if (idARetirar is null) return;
+    LimpiarMensajes();
+    var r = await ServicioSemillero.EliminarAsync(idARetirar.Value);
+    idARetirar = null;
+    if (r.Ok) { mensajeExito = "Semillero retirado."; await CargarDatos(); }
+    else errores = r.Errores;
+}
+}
