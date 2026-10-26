@@ -1,169 +1,196 @@
 @page "/lineas-investigacion"
 @using FrontInvestigacion.Servicios
-@inject ServicioLineaInvestigacion Servicio
+@inject ServicioLineaInvestigacion ServicioLinea
+@inject ServicioDocente ServicioDocente
 
-<h2>Líneas de investigación</h2>
+<h2>Líneas de Investigación</h2>
 
-@if (cargando)
-{
-    <p class="cargando">Cargando el catálogo…</p>
-}
+@if (cargando) { <p class="cargando">Cargando el catálogo…</p> }
 else
 {
-    @if (errores.Count > 0)
-    {
-        <div class="alerta alerta-error">
-            <strong>No se pudo guardar:</strong>
-            <ul>@foreach (var e in errores) { <li>@e</li> }</ul>
-        </div>
-    }
-    @if (mensajeExito is not null)
-    {
-        <div class="alerta alerta-exito">@mensajeExito</div>
-    }
+    @if (errores.Count > 0) { <div class="alerta alerta-error"><strong>No se pudo guardar:</strong><ul>@foreach (var e in errores) { <li>@e</li> }</ul></div> }
+    @if (mensajeExito is not null) { <div class="alerta alerta-exito">@mensajeExito</div> }
 
     <div class="barra-acciones">
-        <span class="texto-pequeno">@filas.Count líneas en el catálogo</span>
-        @if (!editando && !creando)
-        {
-            <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar</button>
-        }
+        <span class="texto-pequeno">@lineas.Count líneas</span>
+        @if (lineaSeleccionada == null && !creandoLinea) { <button class="boton boton-primario" @onclick="AbrirCrearLinea">+ Agregar Línea</button> }
+        @if (lineaSeleccionada != null) { <button class="boton boton-secundario" @onclick="() => lineaSeleccionada = null">Cerrar detalle</button> }
     </div>
 
-    @if (creando || editando)
+    @* ================= VISTA: CREAR LINEA ================= *@
+    @if (creandoLinea)
     {
         <div class="formulario">
-            <h3>@(creando ? "Agregar línea de investigación" : "Editar línea de investigación")</h3>
-            @* El id es IDENTITY: no se muestra en el formulario de creación *@
-            <div class="campo">
-                <label>Nombre<span class="obligatorio">*</span></label>
-                <input @bind="form.Nombre" maxlength="45" />
-            </div>
-            <div class="campo">
-                <label>Descripción<span class="obligatorio">*</span></label>
-                <textarea @bind="form.Descripcion" maxlength="256" rows="3"></textarea>
-            </div>
+            <h3>Agregar Línea</h3>
+            <div class="campo"><label>Nombre<span class="obligatorio">*</span></label><input @bind="formLinea.Nombre" /></div>
+            <div class="campo"><label>Descripción<span class="obligatorio">*</span></label><input @bind="formLinea.Descripcion" /></div>
             <div class="botones-formulario">
-                @if (creando)
-                {
-                    <button class="boton boton-exito" @onclick="GuardarCrear" disabled="@guardando">
-                        @(guardando ? "Guardando…" : "Agregar la ficha")
-                    </button>
-                }
-                else
-                {
-                    <button class="boton boton-exito" @onclick="GuardarCompleto" disabled="@guardando">
-                        @(guardando ? "Guardando…" : "Guardar la ficha completa")
-                    </button>
-                    <button class="boton boton-primario" @onclick="GuardarParcial" disabled="@guardando">
-                        Guardar solo lo que cambié
-                    </button>
-                }
-                <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+                <button class="boton boton-exito" @onclick="GuardarLinea" disabled="@guardando">Guardar</button>
+                <button class="boton boton-secundario" @onclick="() => creandoLinea = false" disabled="@guardando">Cancelar</button>
             </div>
         </div>
     }
 
-    @if (idARetirar is not null)
-    {
-        <div class="confirmacion">
-            <p>¿Retirar la línea con ID <strong>@idARetirar</strong>?</p>
-            <div class="botones">
-                <button class="boton boton-peligro" @onclick="ConfirmarRetirar">Sí, retirar</button>
-                <button class="boton boton-secundario" @onclick="() => idARetirar = null">Cancelar</button>
-            </div>
-        </div>
-    }
-
-    @if (filas.Count == 0)
-    {
-        <div class="estado-vacio">
-            <p>El catálogo está vacío.</p>
-            <p class="texto-pequeno">Use el botón "Agregar" para crear la primera ficha.</p>
-        </div>
-    }
-    else
+    @* ================= VISTA: MAESTRO (LISTA) ================= *@
+    @if (lineaSeleccionada == null && !creandoLinea)
     {
         <table class="tabla">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nombre</th>
-                    <th>Descripción</th>
-                    <th></th>
-                </tr>
-            </thead>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th></th></tr></thead>
             <tbody>
-                @foreach (var f in filas)
+                @foreach (var l in lineas)
                 {
                     <tr>
-                        <td>@f.Id</td>
-                        <td>@f.Nombre</td>
-                        <td>@f.Descripcion</td>
+                        <td>@l.Id</td>
+                        <td>@l.Nombre</td>
+                        <td>@l.Descripcion</td>
                         <td class="acciones">
-                            <button class="boton boton-primario boton-pequeno" @onclick="() => AbrirEditar(f)">Editar</button>
-                            <button class="boton boton-peligro boton-pequeno" @onclick="() => idARetirar = f.Id">Retirar</button>
+                            <button class="boton boton-primario boton-pequeno" @onclick="() => SeleccionarLinea(l)">Ver detalle</button>
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
     }
+
+    @* ================= VISTA: MAESTRO-DETALLE ================= *@
+    @if (lineaSeleccionada != null)
+    {
+        <div class="tarjeta-detalle" style="border: 1px solid #ccc; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+            <h3>@lineaSeleccionada.Nombre</h3>
+            <p>@lineaSeleccionada.Descripcion</p>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h4>Docentes en esta línea</h4>
+            @if (!creandoDocente) { <button class="boton boton-primario" @onclick="() => creandoDocente = true">+ Agregar docente</button> }
+        </div>
+
+        @if (creandoDocente)
+        {
+                        <div class="formulario" style="background: #f9f9f9; padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                <h5>Nuevo docente para @lineaSeleccionada.Nombre</h5>
+                <div class="campo"><label>Cédula<span class="obligatorio">*</span></label><input type="number" @bind="formDocente.Cedula" /></div>
+                <div class="campo"><label>Nombres<span class="obligatorio">*</span></label><input @bind="formDocente.Nombres" /></div>
+                <div class="campo"><label>Apellidos<span class="obligatorio">*</span></label><input @bind="formDocente.Apellidos" /></div>
+                <div class="campo"><label>Género<span class="obligatorio">*</span></label><input @bind="formDocente.Genero" /></div>
+                <div class="campo"><label>Cargo<span class="obligatorio">*</span></label><input @bind="formDocente.Cargo" /></div>
+                <div class="campo"><label>Fecha Nacimiento<span class="obligatorio">*</span></label><input type="date" @bind="formDocente.FechaNacimiento" /></div>
+                <div class="campo"><label>Correo<span class="obligatorio">*</span></label><input type="email" @bind="formDocente.Correo" /></div>
+                <div class="campo"><label>Teléfono<span class="obligatorio">*</span></label><input @bind="formDocente.Telefono" /></div>
+                <div class="campo"><label>URL CvLAC<span class="obligatorio">*</span></label><input @bind="formDocente.UrlCvlac" /></div>
+                <div class="campo"><label>Fecha Actualización<span class="obligatorio">*</span></label><input type="date" @bind="formDocente.FechaActualizacion" /></div>
+                <div class="campo"><label>Escalafón<span class="obligatorio">*</span></label><input @bind="formDocente.Escalafon" /></div>
+                <div class="campo"><label>Perfil<span class="obligatorio">*</span></label><textarea @bind="formDocente.Perfil" rows="2"></textarea></div>
+                <div class="campo"><label>Convocatoria Minciencias<span class="obligatorio">*</span></label><input @bind="formDocente.ConvMinciencia" /></div>
+                <div class="campo"><label>Nacionalidad<span class="obligatorio">*</span></label><input @bind="formDocente.Nacionalidaad" /></div>
+                <div class="campo"><label>Categoría Minciencias (Opcional)</label><input @bind="formDocente.CatMinciencia" /></div>
+                
+                <div class="botones-formulario">
+                    <button class="boton boton-exito" @onclick="GuardarDocente" disabled="@guardando">Guardar hijo</button>
+                    <button class="boton boton-secundario" @onclick="() => creandoDocente = false" disabled="@guardando">Cancelar</button>
+                </div>
+            </div>
+        }
+
+        @if (docentesDeLaLinea.Count == 0) { <p class="texto-pequeno">Esta línea aún no tiene docentes.</p> }
+        else
+        {
+            <table class="tabla" style="margin-top: 1rem;">
+                <thead><tr><th>Cédula</th><th>Nombre</th><th>Correo</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in docentesDeLaLinea)
+                    {
+                        <tr>
+                            <td>@d.Cedula</td>
+                            <td>@d.Nombres @d.Apellidos</td>
+                            <td>@d.Correo</td>
+                            <td><button class="boton boton-peligro boton-pequeno" @onclick="() => RetirarDocente(d)">Retirar</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
 }
 
 @code {
-    private List<ServicioLineaInvestigacion.Linea> filas = new();
-    private ServicioLineaInvestigacion.Linea form = new();
-    private bool cargando = true, creando, editando, guardando;
+    private List<ServicioLineaInvestigacion.Linea> lineas = new();
+    private List<ServicioDocente.Docente> docentesDeLaLinea = new();
+    
+    private ServicioLineaInvestigacion.Linea lineaSeleccionada = null;
+    private ServicioLineaInvestigacion.Linea formLinea = new();
+    private ServicioDocente.Docente formDocente = new();
+    
+    private bool cargando = true, guardando = false, creandoLinea = false, creandoDocente = false;
     private string? mensajeExito;
-    private int? idARetirar;
     private List<string> errores = new();
 
-    protected override async Task OnInitializedAsync() { await Cargar(); cargando = false; }
-    private async Task Cargar() { var r = await Servicio.ListarAsync(); if (r.Ok && r.Datos is not null) filas = r.Datos; else errores = r.Errores; }
-    private void Limpiar() { errores = new(); mensajeExito = null; }
-    private void AbrirCrear() { Limpiar(); form = new(); creando = true; editando = false; }
-    private void AbrirEditar(ServicioLineaInvestigacion.Linea f) { Limpiar(); form = new() { Id = f.Id, Nombre = f.Nombre, Descripcion = f.Descripcion }; editando = true; creando = false; }
-    private void Cancelar() { creando = false; editando = false; Limpiar(); }
-
-    private async Task GuardarCrear()
+    protected override async Task OnInitializedAsync()
     {
-        Limpiar(); guardando = true;
-        // POST sin id (es IDENTITY)
-        var r = await Servicio.CrearAsync(form.Nombre, form.Descripcion);
+        await CargarLineas();
+        cargando = false;
+    }
+
+    private async Task CargarLineas()
+    {
+        var r = await ServicioLinea.ListarAsync();
+        if (r.Ok) lineas = r.Datos ?? new();
+    }
+
+    private async Task SeleccionarLinea(ServicioLineaInvestigacion.Linea l)
+    {
+        LimpiarMensajes();
+        lineaSeleccionada = l;
+        creandoLinea = false;
+        creandoDocente = false;
+        
+        var r = await ServicioDocente.ListarAsync();
+        if (r.Ok) docentesDeLaLinea = r.Datos?.Where(d => d.LineaInvestigacionPrincipal == l.Id).ToList() ?? new();
+    }
+
+    private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
+    private void AbrirCrearLinea() { LimpiarMensajes(); formLinea = new(); creandoLinea = true; }
+
+    private async Task GuardarLinea()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await ServicioLinea.CrearAsync(formLinea.Nombre, formLinea.Descripcion);
         guardando = false;
-        if (r.Ok) { mensajeExito = "Línea de investigación creada."; creando = false; await Cargar(); }
+        if (r.Ok) { mensajeExito = "Línea creada."; creandoLinea = false; await CargarLineas(); }
         else errores = r.Errores;
     }
 
-    private async Task GuardarCompleto()
+    private async Task GuardarDocente()
     {
-        Limpiar(); guardando = true;
-        var r = await Servicio.ReemplazarAsync(form.Id, form.Nombre, form.Descripcion);
+        LimpiarMensajes(); guardando = true;
+        formDocente.LineaInvestigacionPrincipal = lineaSeleccionada.Id; // Auto-rellenar FK
+        
+        var r = await ServicioDocente.CrearAsync(formDocente);
         guardando = false;
-        if (r.Ok) { mensajeExito = "Línea de investigación reemplazada."; editando = false; await Cargar(); }
+        
+        if (r.Ok) 
+        { 
+            mensajeExito = "Docente agregado a la línea."; 
+            creandoDocente = false; 
+            formDocente = new();
+            var rHijos = await ServicioDocente.ListarAsync();
+            if (rHijos.Ok) docentesDeLaLinea = rHijos.Datos?.Where(x => x.LineaInvestigacionPrincipal == lineaSeleccionada.Id).ToList() ?? new();
+        }
         else errores = r.Errores;
     }
 
-    private async Task GuardarParcial()
+    private async Task RetirarDocente(ServicioDocente.Docente d)
     {
-        Limpiar(); guardando = true;
-        var c = new Dictionary<string, object?>();
-        if (!string.IsNullOrWhiteSpace(form.Nombre)) c["nombre"] = form.Nombre;
-        if (!string.IsNullOrWhiteSpace(form.Descripcion)) c["descripcion"] = form.Descripcion;
-        var r = await Servicio.ActualizarParcialAsync(form.Id, c);
+        LimpiarMensajes(); guardando = true;
+        var r = await ServicioDocente.EliminarAsync(d.Cedula);
         guardando = false;
-        if (r.Ok) { mensajeExito = "Línea de investigación actualizada."; editando = false; await Cargar(); }
-        else errores = r.Errores;
-    }
-
-    private async Task ConfirmarRetirar()
-    {
-        if (idARetirar is null) return;
-        Limpiar();
-        var r = await Servicio.EliminarAsync(idARetirar.Value);
-        idARetirar = null;
-        if (r.Ok) { mensajeExito = "Línea de investigación retirada."; await Cargar(); }
+        
+        if (r.Ok)
+        {
+            mensajeExito = "Docente retirado de la línea.";
+            var rHijos = await ServicioDocente.ListarAsync();
+            if (rHijos.Ok) docentesDeLaLinea = rHijos.Datos?.Where(x => x.LineaInvestigacionPrincipal == lineaSeleccionada.Id).ToList() ?? new();
+        }
         else errores = r.Errores;
     }
 }
