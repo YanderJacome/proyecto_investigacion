@@ -1,54 +1,152 @@
 @page "/"
+@using FrontInvestigacion.Servicios
+@inject ServicioAreaConocimiento ServicioAC
+@inject ServicioObjetivoDesarrollo ServicioODS
+@inject ServicioAreaAplicacion ServicioAA
+@inject ServicioTerminoClave ServicioTerm
+@inject ServicioUniversidad ServicioUni
+@inject ServicioLineaInvestigacion ServicioLinea
+@inject ServicioDocente ServicioDocente
+@inject ServicioGrupo ServicioGrupo
+@inject ServicioSemillero ServicioSemillero
 
 <div class="hero">
     <h1>Módulo de Investigación</h1>
-    <p class="subtitulo">Sistema de gestión de catálogos · Versión 1</p>
+    <p class="subtitulo">Sistema de gestión de catálogos · Versión 2</p>
     <p class="descripcion">
-        Desde aquí puede acceder a los <strong>6 catálogos</strong> del módulo.
-        Cada tarjeta lo lleva a la pantalla correspondiente.
+        Desde aquí puede acceder a los 16 recursos del módulo. 
+        Los contadores se actualizan en tiempo real.
     </p>
 </div>
 
-<div class="tarjetas">
-    <a href="/areas-de-conocimiento" class="tarjeta">
-        <div class="tarjeta-icono">📚</div>
-        <div class="tarjeta-titulo">Áreas de conocimiento</div>
-        <div class="tarjeta-info">218 registros</div>
-        <div class="tarjeta-descripcion">Catálogo oficial de áreas y disciplinas</div>
-    </a>
+@if (cargando) { <p class="cargando">Consultando la base de datos…</p> }
+else
+{
+    <h3 class="seccion-titulo">Catálogos Base (v1)</h3>
+    <div class="tarjetas">
+        <a href="/areas-de-conocimiento" class="tarjeta">
+            <div class="tarjeta-icono">📚</div>
+            <div class="tarjeta-titulo">Áreas de conocimiento</div>
+            <div class="tarjeta-info">@cAC registros</div>
+        </a>
+        <a href="/ods" class="tarjeta">
+            <div class="tarjeta-icono">🌍</div>
+            <div class="tarjeta-titulo">ODS</div>
+            <div class="tarjeta-info">@cODS registros</div>
+        </a>
+        <a href="/areas-aplicacion" class="tarjeta">
+            <div class="tarjeta-icono">🏭</div>
+            <div class="tarjeta-titulo">Áreas de aplicación</div>
+            <div class="tarjeta-info">@cAA registros</div>
+        </a>
+        <a href="/terminos-clave" class="tarjeta">
+            <div class="tarjeta-icono">🔑</div>
+            <div class="tarjeta-titulo">Términos clave</div>
+            <div class="tarjeta-info">@cTerm registros</div>
+        </a>
+        <a href="/universidades" class="tarjeta">
+            <div class="tarjeta-icono">🎓</div>
+            <div class="tarjeta-titulo">Universidades</div>
+            <div class="tarjeta-info">@cUni registros</div>
+        </a>
+        <a href="/lineas-investigacion" class="tarjeta">
+            <div class="tarjeta-icono">🔬</div>
+            <div class="tarjeta-titulo">Líneas de investigación</div>
+            <div class="tarjeta-info">@cLinea registros</div>
+        </a>
+    </div>
 
-    <a href="/ods" class="tarjeta">
-        <div class="tarjeta-icono">🌍</div>
-        <div class="tarjeta-titulo">Objetivos de Desarrollo Sostenible</div>
-        <div class="tarjeta-info">17 registros</div>
-        <div class="tarjeta-descripcion">Los ODS de la Agenda 2030 de la ONU</div>
-    </a>
+    <h3 class="seccion-titulo">Entidades con Clave Foránea (v2)</h3>
+    <div class="tarjetas">
+        <a href="/docentes" class="tarjeta">
+            <div class="tarjeta-icono">👨‍🏫</div>
+            <div class="tarjeta-titulo">Docentes</div>
+            <div class="tarjeta-info">@cDoc registros</div>
+        </a>
+        <a href="/grupos" class="tarjeta">
+            <div class="tarjeta-icono">👥</div>
+            <div class="tarjeta-titulo">Grupos de Investigación</div>
+            <div class="tarjeta-info">@cGrupo registros</div>
+        </a>
+        <a href="/semilleros" class="tarjeta">
+            <div class="tarjeta-icono">🌱</div>
+            <div class="tarjeta-titulo">Semilleros</div>
+            <div class="tarjeta-info">@cSemillero registros</div>
+        </a>
+    </div>
 
-    <a href="/areas-aplicacion" class="tarjeta">
-        <div class="tarjeta-icono">🏭</div>
-        <div class="tarjeta-titulo">Áreas de aplicación</div>
-        <div class="tarjeta-info">21 registros</div>
-        <div class="tarjeta-descripcion">Sectores donde se aplica la investigación</div>
+    <h3 class="seccion-titulo">Tablas Puente (v2)</h3>
+    <div class="tarjetas">
+        <!-- Aquí pones las tarjetas de las 7 tablas puente, pero como no tienen "total" de catálogo, 
+             puedes dejar solo el título o poner un texto fijo. Por ejemplo: -->
+        <a href="/participa-grupo" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Participaciones en Grupos</div>
+        <div class="tarjeta-descripcion">Docentes en grupos</div>
     </a>
+    <a href="/grupo-linea" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Líneas por Grupo</div>
+        <div class="tarjeta-descripcion">Líneas asignadas a grupos</div>
+    </a>
+        <a href="/participa-semillero" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Participaciones en Semilleros</div>
+        <div class="tarjeta-descripcion">Docentes en semilleros</div>
+    </a>
+    <a href="/semillero-linea" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Líneas por Semillero</div>
+        <div class="tarjeta-descripcion">Líneas asignadas a semilleros</div>
+    </a>
+    <a href="/ac-linea" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Áreas por Línea</div>
+        <div class="tarjeta-descripcion">Áreas de conocimiento por línea</div>
+    </a>
+    <a href="/ods-linea" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">ODS por Línea</div>
+        <div class="tarjeta-descripcion">ODS asignados a líneas</div>
+    </a>
+    <a href="/aa-linea" class="tarjeta">
+        <div class="tarjeta-icono">🔗</div>
+        <div class="tarjeta-titulo">Áreas Aplicación por Línea</div>
+        <div class="tarjeta-descripcion">Áreas de aplicación por línea</div>
+    </a>
+        
+    </div>
+}
 
-    <a href="/terminos-clave" class="tarjeta">
-        <div class="tarjeta-icono">🔑</div>
-        <div class="tarjeta-titulo">Términos clave</div>
-        <div class="tarjeta-info">Catálogo vacío</div>
-        <div class="tarjeta-descripcion">Términos con su traducción al inglés</div>
-    </a>
+@code {
+    private bool cargando = true;
+    private int cAC = 0, cODS = 0, cAA = 0, cTerm = 0, cUni = 0, cLinea = 0, cDoc = 0, cGrupo = 0, cSemillero = 0;
 
-    <a href="/universidades" class="tarjeta">
-        <div class="tarjeta-icono">🎓</div>
-        <div class="tarjeta-titulo">Universidades</div>
-        <div class="tarjeta-info">6 registros</div>
-        <div class="tarjeta-descripcion">Universidades de referencia del módulo</div>
-    </a>
+    protected override async Task OnInitializedAsync()
+    {
+        // Cargamos todos los contadores en paralelo para que el home cargue rápido
+        var tAC = ServicioAC.ListarAsync();
+        var tODS = ServicioODS.ListarAsync();
+        var tAA = ServicioAA.ListarAsync();
+        var tTerm = ServicioTerm.ListarAsync();
+        var tUni = ServicioUni.ListarAsync();
+        var tLinea = ServicioLinea.ListarAsync();
+        var tDoc = ServicioDocente.ListarAsync();
+        var tGrupo = ServicioGrupo.ListarAsync();
+        var tSemillero = ServicioSemillero.ListarAsync();
 
-    <a href="/lineas-investigacion" class="tarjeta">
-        <div class="tarjeta-icono">🔬</div>
-        <div class="tarjeta-titulo">Líneas de investigación</div>
-        <div class="tarjeta-info">Catálogo vacío</div>
-        <div class="tarjeta-descripcion">Líneas temáticas de investigación</div>
-    </a>
-</div>
+        await Task.WhenAll(tAC, tODS, tAA, tTerm, tUni, tLinea, tDoc, tGrupo, tSemillero);
+
+        cAC = tAC.Result.Datos?.Count ?? 0;
+        cODS = tODS.Result.Datos?.Count ?? 0;
+        cAA = tAA.Result.Datos?.Count ?? 0;
+        cTerm = tTerm.Result.Datos?.Count ?? 0;
+        cUni = tUni.Result.Datos?.Count ?? 0;
+        cLinea = tLinea.Result.Datos?.Count ?? 0;
+        cDoc = tDoc.Result.Datos?.Count ?? 0;
+        cGrupo = tGrupo.Result.Datos?.Count ?? 0;
+        cSemillero = tSemillero.Result.Datos?.Count ?? 0;
+
+        cargando = false;
+    }
+}

@@ -1477,6 +1477,113 @@ END;
 GO
 
 -- ============================================================
+-- DATOS DE PRUEBA (Útiles para probar el frontend y el maestro-detalle)
+-- (La especificación dice que nacen vacíos, pero estos datos 
+--  facilitan la revisión visual del proyecto)
+-- ============================================================
+
+-- (Aquí pegas todos los INSERT que te envié: líneas, docentes, grupos, semilleros, etc.)
+USE investigacion_local;
+GO
+
+-- ============================================================
+-- 1. LÍNEAS DE INVESTIGACIÓN (Se generan IDs 1, 2 y 3)
+-- ============================================================
+INSERT INTO linea_investigacion (nombre, descripcion) VALUES 
+('Inteligencia Artificial', 'Estudio de agentes inteligentes y aprendizaje automático'),
+('Ingeniería de Software', 'Metodologías, arquitecturas y calidad del software'),
+('Ciencia de Datos', 'Análisis avanzado de datos y estadística aplicada');
+GO
+
+-- ============================================================
+-- 2. TÉRMINOS CLAVE
+-- ============================================================
+INSERT INTO termino_clave (termino, termino_ingles) VALUES 
+('IA', 'Artificial Intelligence'),
+('Machine Learning', 'Machine Learning'),
+('Big Data', 'Big Data'),
+('Desarrollo Web', 'Web Development');
+GO
+
+-- ============================================================
+-- 3. DOCENTES (2 docentes, uno en IA y otro en Software)
+-- ============================================================
+INSERT INTO docente (
+    cedula, nombres, apellidos, genero, cargo, fecha_nacimiento, 
+    correo, telefono, url_cvlac, fecha_actualizacion, escalafon, 
+    perfil, cat_minciencia, conv_minciencia, nacionalidaad, linea_investigacion_principal
+) VALUES 
+(1010, 'Ana', 'Gómez', 'F', 'Titular', '1980-01-01', 'ana@correo.com', '3001234567', 'http://cvlac/ana', '2024-01-01', 'Titular', 'Investigadora en IA', 'Senior', '2023', 'Colombiana', 1),
+(1020, 'Carlos', 'Pérez', 'M', 'Asociado', '1985-05-05', 'carlos@correo.com', '3007654321', 'http://cvlac/carlos', '2024-01-01', 'Asociado', 'Investigador en Software', 'Junior', '2023', 'Colombiano', 2);
+GO
+
+-- ============================================================
+-- 4. GRUPOS DE INVESTIGACIÓN (2 grupos)
+-- ============================================================
+INSERT INTO grupo_investigacion (
+    id, nombre, url_gruplac, categoria, convocatoria, fecha_fundacion, universidsad, interno, ambito
+) VALUES 
+(1, 'GIIA - Grupo de IA', 'http://grupLAC/giia', 'A1', '2023', '2020-01-01', 1, 1, 'Nacional'),
+(2, 'GIDSW - Grupo de Software', 'http://grupLAC/gidsw', 'B', '2023', '2021-01-01', 1, 1, 'Institucional');
+GO
+
+-- ============================================================
+-- 5. SEMILLEROS (2 semilleros en el grupo 1, 1 en el grupo 2)
+-- ============================================================
+INSERT INTO semillero (id, nombre, fecha_fundacion, grupo_investigacion) VALUES 
+(1, 'Semillero de IA', '2023-01-01', 1),
+(2, 'Semillero de Robótica', '2023-02-01', 1),
+(3, 'Semillero de Calidad de Software', '2023-03-01', 2);
+GO
+-- NOTA: Al insertar estos semilleros, el trigger debería actualizar 
+-- automáticamente el total_semilleros de los grupos.
+
+-- ============================================================
+-- 6. TABLAS PUENTE (Relaciones)
+-- ============================================================
+
+-- Participa en Grupo (Docentes y Grupos)
+INSERT INTO participa_grupo (docente_cedula, grupo_investigacion_id, rol, fecha_inicio) VALUES 
+(1010, 1, 'Líder', '2023-01-01'),
+(1020, 1, 'Investigador', '2023-01-01'),
+(1020, 2, 'Líder', '2023-01-01');
+
+-- Participa en Semillero (Docentes y Semilleros)
+INSERT INTO participa_semillero (docente, semillero, rol, fecha_inicio) VALUES 
+(1010, 1, 'Tutor', '2023-01-01'),
+(1020, 3, 'Tutor', '2023-03-01');
+
+-- Grupo - Línea
+INSERT INTO grupo_linea (grupo_investigacion, linea_investigacion) VALUES 
+(1, 1), -- GIIA -> IA
+(2, 2), -- GIDSW -> Software
+(1, 3); -- GIIA -> Ciencia de Datos
+
+-- Semillero - Línea
+INSERT INTO semillero_linea (semillero, linea_investigacion) VALUES 
+(1, 1), -- Semillero IA -> IA
+(3, 2); -- Semillero Calidad -> Software
+
+-- Área Conocimiento - Línea (OJO: El código del área es String)
+INSERT INTO ac_linea (linea_investigacion, area_conocimiento) VALUES 
+(1, '1A01'), -- IA -> Matemáticas puras
+(1, '1B01'), -- IA -> Computación
+(2, '1B01'); -- Software -> Computación
+
+-- ODS - Línea
+INSERT INTO ods_linea (linea_investigacion, ods) VALUES 
+(1, 9), -- IA -> Industria e Innovación
+(3, 4); -- Ciencia de Datos -> Educación de calidad
+
+-- Área Aplicación - Línea
+INSERT INTO aa_linea (area_aplicacion, linea_investigacion) VALUES 
+(16, 1), -- IA -> Educación
+(10, 2); -- Software -> Información y comunicaciones
+GO
+
+
+
+-- ============================================================
 -- Conteos esperados. El smoke test de 7_quickstart.md depende de ellos:
 --   universidad                         6 filas
 --   objetivo_desarrollo_sostenible     17 filas

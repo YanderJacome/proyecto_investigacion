@@ -13,28 +13,54 @@ else
 
     <div class="barra-acciones">
         <span class="texto-pequeno">@universidades.Count universidades</span>
-        @if (uniSeleccionada == null && !creandoUni) { <button class="boton boton-primario" @onclick="AbrirCrearUni">+ Agregar Universidad</button> }
-        @if (uniSeleccionada != null) { <button class="boton boton-secundario" @onclick="() => uniSeleccionada = null">Cerrar detalle</button> }
+        @if (uniSeleccionada == null && !creandoUni && !editandoUni) 
+        { 
+            <button class="boton boton-primario" @onclick="AbrirCrearUni">+ Agregar Universidad</button> 
+        }
+        @if (uniSeleccionada != null) 
+        { 
+            <button class="boton boton-secundario" @onclick="() => uniSeleccionada = null">Cerrar detalle</button> 
+        }
     </div>
 
-    @* ================= VISTA: CREAR UNIVERSIDAD ================= *@
-    @if (creandoUni)
+    @* ================= VISTA: FORMULARIO (CREAR O EDITAR) ================= *@
+    @if (creandoUni || editandoUni)
     {
         <div class="formulario">
-            <h3>Agregar Universidad</h3>
-            <div class="campo"><label>ID<span class="obligatorio">*</span></label><input type="number" @bind="formUni.Id" /></div>
+            <h3>@(creandoUni ? "Agregar Universidad" : "Editar Universidad")</h3>
+            <div class="campo"><label>ID<span class="obligatorio">*</span></label><input type="number" @bind="formUni.Id" disabled="@editandoUni" /></div>
             <div class="campo"><label>Nombre<span class="obligatorio">*</span></label><input @bind="formUni.Nombre" /></div>
             <div class="campo"><label>Tipo<span class="obligatorio">*</span></label><input @bind="formUni.Tipo" /></div>
             <div class="campo"><label>Ciudad<span class="obligatorio">*</span></label><input @bind="formUni.Ciudad" /></div>
+            
             <div class="botones-formulario">
-                <button class="boton boton-exito" @onclick="GuardarUni" disabled="@guardando">Guardar</button>
-                <button class="boton boton-secundario" @onclick="() => creandoUni = false" disabled="@guardando">Cancelar</button>
+                @if (creandoUni) 
+                { 
+                    <button class="boton boton-exito" @onclick="GuardarCrearUni" disabled="@guardando">Agregar</button> 
+                }
+                else
+                {
+                    <button class="boton boton-exito" @onclick="GuardarEditarUni" disabled="@guardando">Guardar ficha completa</button>
+                }
+                <button class="boton boton-secundario" @onclick="CancelarFormulario" disabled="@guardando">Cancelar</button>
+            </div>
+        </div>
+    }
+
+    @* ================= CONFIRMACIÓN DE RETIRAR ================= *@
+    @if (idUniARetirar > 0)
+    {
+        <div class="confirmacion">
+            <p>¿Retirar la universidad <strong>@idUniARetirar</strong> del catálogo?</p>
+            <div class="botones">
+                <button class="boton boton-peligro" @onclick="ConfirmarRetirarUni">Sí, retirar</button>
+                <button class="boton boton-secundario" @onclick="() => idUniARetirar = 0">Cancelar</button>
             </div>
         </div>
     }
 
     @* ================= VISTA: MAESTRO (LISTA) ================= *@
-    @if (uniSeleccionada == null && !creandoUni)
+    @if (uniSeleccionada == null && !creandoUni && !editandoUni)
     {
         <table class="tabla">
             <thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Ciudad</th><th></th></tr></thead>
@@ -48,6 +74,8 @@ else
                         <td>@u.Ciudad</td>
                         <td class="acciones">
                             <button class="boton boton-primario boton-pequeno" @onclick="() => SeleccionarUni(u)">Ver detalle</button>
+                            <button class="boton boton-secundario boton-pequeno" @onclick="() => AbrirEditarUni(u)">Editar</button>
+                            <button class="boton boton-peligro boton-pequeno" @onclick="() => idUniARetirar = u.Id">Retirar</button>
                         </td>
                     </tr>
                 }
@@ -77,7 +105,7 @@ else
                 <div class="campo"><label>Fecha Fundación<span class="obligatorio">*</span></label><input type="date" @bind="formGrupo.FechaFundacion" /></div>
                 <div class="campo"><label>Ámbito<span class="obligatorio">*</span></label><input @bind="formGrupo.Ambito" /></div>
                 <div class="botones-formulario">
-                    <button class="boton boton-exito" @onclick="GuardarGrupo" disabled="@guardando">Guardar hijo</button>
+                    <button class="boton boton-exito" @onclick="GuardarGrupoHijo" disabled="@guardando">Guardar hijo</button>
                     <button class="boton boton-secundario" @onclick="() => creandoGrupo = false" disabled="@guardando">Cancelar</button>
                 </div>
             </div>
@@ -95,7 +123,7 @@ else
                             <td>@g.Id</td>
                             <td>@g.Nombre</td>
                             <td>@g.TotalSemilleros</td>
-                            <td><button class="boton boton-peligro boton-pequeno" @onclick="() => RetirarGrupo(g)">Retirar</button></td>
+                            <td><button class="boton boton-peligro boton-pequeno" @onclick="() => RetirarGrupoHijo(g)">Retirar</button></td>
                         </tr>
                     }
                 </tbody>
@@ -112,9 +140,10 @@ else
     private ServicioUniversidad.Universidad formUni = new();
     private ServicioGrupo.Grupo formGrupo = new();
     
-    private bool cargando = true, guardando = false, creandoUni = false, creandoGrupo = false;
+    private bool cargando = true, guardando = false, creandoUni = false, editandoUni = false, creandoGrupo = false;
     private string? mensajeExito;
     private List<string> errores = new();
+    private int idUniARetirar = 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,21 +157,12 @@ else
         if (r.Ok) universidades = r.Datos ?? new();
     }
 
-    private async Task SeleccionarUni(ServicioUniversidad.Universidad u)
-    {
-        LimpiarMensajes();
-        uniSeleccionada = u;
-        creandoUni = false;
-        creandoGrupo = false;
-        
-        var r = await ServicioGrupo.ListarAsync();
-        if (r.Ok) gruposDeLaUni = r.Datos?.Where(g => g.Universidsad == u.Id).ToList() ?? new();
-    }
-
     private void LimpiarMensajes() { errores = new(); mensajeExito = null; }
-    private void AbrirCrearUni() { LimpiarMensajes(); formUni = new(); creandoUni = true; }
+    private void CancelarFormulario() { creandoUni = false; editandoUni = false; LimpiarMensajes(); }
 
-    private async Task GuardarUni()
+    // --- CREAR UNIVERSIDAD ---
+    private void AbrirCrearUni() { LimpiarMensajes(); formUni = new(); creandoUni = true; }
+    private async Task GuardarCrearUni()
     {
         LimpiarMensajes(); guardando = true;
         var r = await ServicioUniversidad.CrearAsync(formUni);
@@ -151,34 +171,64 @@ else
         else errores = r.Errores;
     }
 
-    private async Task GuardarGrupo()
+    // --- EDITAR UNIVERSIDAD (PUT) ---
+    private void AbrirEditarUni(ServicioUniversidad.Universidad u)
+    {
+        LimpiarMensajes();
+        formUni = new() { Id = u.Id, Nombre = u.Nombre, Tipo = u.Tipo, Ciudad = u.Ciudad };
+        editandoUni = true; creandoUni = false;
+    }
+    private async Task GuardarEditarUni()
     {
         LimpiarMensajes(); guardando = true;
-        formGrupo.Universidsad = uniSeleccionada.Id; // Auto-rellenar FK
+        var r = await ServicioUniversidad.ReemplazarAsync(formUni.Id, formUni);
+        guardando = false;
+        if (r.Ok) { mensajeExito = "Universidad actualizada."; editandoUni = false; await CargarUnis(); }
+        else errores = r.Errores;
+    }
+
+    // --- RETIRAR UNIVERSIDAD (DELETE) ---
+    private async Task ConfirmarRetirarUni()
+    {
+        LimpiarMensajes(); guardando = true;
+        var r = await ServicioUniversidad.EliminarAsync(idUniARetirar);
+        guardando = false; idUniARetirar = 0;
+        if (r.Ok) { mensajeExito = "Universidad retirada."; await CargarUnis(); }
+        else errores = r.Errores;
+    }
+
+    // --- MAESTRO-DETALLE (GRUPOS) ---
+    private async Task SeleccionarUni(ServicioUniversidad.Universidad u)
+    {
+        LimpiarMensajes();
+        uniSeleccionada = u;
+        creandoUni = false; editandoUni = false; creandoGrupo = false;
         
+        var r = await ServicioGrupo.ListarAsync();
+        if (r.Ok) gruposDeLaUni = r.Datos?.Where(g => g.Universidsad == u.Id).ToList() ?? new();
+    }
+
+    private async Task GuardarGrupoHijo()
+    {
+        LimpiarMensajes(); guardando = true;
+        formGrupo.Universidsad = uniSeleccionada.Id;
         var r = await ServicioGrupo.CrearAsync(formGrupo);
         guardando = false;
-        
         if (r.Ok) 
         { 
-            mensajeExito = "Grupo agregado."; 
-            creandoGrupo = false; 
-            formGrupo = new();
+            mensajeExito = "Grupo agregado."; creandoGrupo = false; formGrupo = new();
             var rHijos = await ServicioGrupo.ListarAsync();
             if (rHijos.Ok) gruposDeLaUni = rHijos.Datos?.Where(x => x.Universidsad == uniSeleccionada.Id).ToList() ?? new();
         }
         else errores = r.Errores;
     }
 
-    private async Task RetirarGrupo(ServicioGrupo.Grupo g)
+    private async Task RetirarGrupoHijo(ServicioGrupo.Grupo g)
     {
         LimpiarMensajes(); guardando = true;
         var r = await ServicioGrupo.EliminarAsync(g.Id);
         guardando = false;
-        
-        if (r.Ok)
-        {
-            mensajeExito = "Grupo retirado.";
+        if (r.Ok) { mensajeExito = "Grupo retirado."; 
             var rHijos = await ServicioGrupo.ListarAsync();
             if (rHijos.Ok) gruposDeLaUni = rHijos.Datos?.Where(x => x.Universidsad == uniSeleccionada.Id).ToList() ?? new();
         }
