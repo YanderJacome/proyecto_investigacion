@@ -3,11 +3,14 @@ using ApiInvestigacion.Modelos;
 using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using ApiInvestigacion.Autorizacion;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/termino_clave")]
+[Authorize]
 public class TerminoClaveController : ControllerBase
 {
     private readonly IServicioTerminoClave _servicio;

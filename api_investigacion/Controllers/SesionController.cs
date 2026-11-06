@@ -2,7 +2,7 @@ using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
+using ApiInvestigacion.Autorizacion;
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]

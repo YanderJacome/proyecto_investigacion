@@ -3,11 +3,14 @@ using ApiInvestigacion.Modelos;
 using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ApiInvestigacion.Autorizacion;
 
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/aa_linea")]
+[Authorize]
 public class AaLineaController : ControllerBase
 {
     private readonly IServicioAaLinea _servicio;

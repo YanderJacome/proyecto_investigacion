@@ -3,11 +3,14 @@ using ApiInvestigacion.Modelos;
 using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using ApiInvestigacion.Autorizacion;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/grupo_investigacion")]
+[Authorize]
 public class GrupoController : ControllerBase
 {
     private readonly IServicioGrupo _servicio;

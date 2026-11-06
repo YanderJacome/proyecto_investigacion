@@ -3,11 +3,14 @@ using ApiInvestigacion.Modelos;
 using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using ApiInvestigacion.Autorizacion;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/semillero_linea")]
+[Authorize]
 public class SemilleroLineaController : ControllerBase
 {
     private readonly IServicioSemilleroLinea _servicio;
