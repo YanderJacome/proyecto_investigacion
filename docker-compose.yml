@@ -65,8 +65,11 @@ services:
       # El doble guion bajo hace que ASP.NET lea ConnectionStrings:SqlServer
       # y sobreescriba el appsettings.json (que apunta a localhost).
       # Aquí el host es el NOMBRE DEL SERVICIO en el compose: sqlserver.
-      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=investigacion_local;User Id=sa;Password=Aplicacionweb123!;TrustServerCertificate=True;"
-      ASPNETCORE_ENVIRONMENT: "Development"
+      - ConnectionStrings__SqlServer=Server=sqlserver,1433;Database=investigacion_local;User Id=sa;Password=Aplicacionweb123!;TrustServerCertificate=True;
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Jwt__Key=ESTA_ES_UNA_CLAVE_SUPER_SECRETA_DE_32_CARACTERES_PARA_LA_V3
+      - Jwt__Issuer=ApiInvestigacion
+      - Jwt__Audience=FrontInvestigacion
     volumes:
       # El código montado como volumen es lo que permite dotnet watch
       - ./api_investigacion:/app

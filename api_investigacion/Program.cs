@@ -1,36 +1,70 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using ApiInvestigacion.Repositorios;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using ApiInvestigacion.Modelos;
+using Microsoft.OpenApi.Models; // <--- NUEVO
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.UseUrls("http://0.0.0.0:8070");
 
 // ---------------------------------------------------------------------------
-// La cadena de conexión viene de appsettings.json (o de la variable de
-// entorno ConnectionStrings__SqlServer cuando corre dentro de Docker).
+// Cadena de conexión
 // ---------------------------------------------------------------------------
 var cadenaConexion = builder.Configuration.GetConnectionString("SqlServer")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'SqlServer'.");
 
 // ---------------------------------------------------------------------------
-// EL ENSAMBLADOR: el único lugar donde una clase concreta aparece junto a su
-// interfaz. Todo lo demás recibe interfaces por constructor.
+// CONFIGURACIÓN DEL JWT (Fase 2)
+// ---------------------------------------------------------------------------
+var jwtConfig = builder.Configuration.GetSection("Jwt").Get<ConfiguracionJwt>();
+if (jwtConfig == null || string.IsNullOrEmpty(jwtConfig.Key) || jwtConfig.Key.Length < 32)
+    throw new InvalidOperationException("La clave Jwt:Key falta o tiene menos de 32 caracteres.");
+
+builder.Services.AddSingleton(jwtConfig);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtConfig.Issuer,
+            ValidAudience = jwtConfig.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtConfig.Key)),
+            ClockSkew = TimeSpan.Zero // Sin 5 minutos de gracia
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = context =>
+            {
+                context.HandleResponse(); // Evita el 401 vacío por defecto
+                context.Response.StatusCode = 401;
+                context.Response.ContentType = "application/json";
+                var result = System.Text.Json.JsonSerializer.Serialize(new { estado = 401, mensaje = "No hay una sesion valida. Inicie sesion." });
+                return context.Response.WriteAsync(result);
+            }
+        };
+    });
+
+// ---------------------------------------------------------------------------
+// EL ENSAMBLADOR: Repositorios y Servicios
 // ---------------------------------------------------------------------------
 
 // Repositorios de la v1 (6)
-builder.Services.AddScoped<IRepositorioAreaConocimiento>(
-    _ => new RepositorioAreaConocimientoSqlServer(cadenaConexion));
-builder.Services.AddScoped<IRepositorioObjetivoDesarrollo>(
-    _ => new RepositorioObjetivoDesarrolloSqlServer(cadenaConexion));
-builder.Services.AddScoped<IRepositorioAreaAplicacion>(
-    _ => new RepositorioAreaAplicacionSqlServer(cadenaConexion));
-builder.Services.AddScoped<IRepositorioTerminoClave>(
-    _ => new RepositorioTerminoClaveSqlServer(cadenaConexion));
-builder.Services.AddScoped<IRepositorioUniversidad>(
-    _ => new RepositorioUniversidadSqlServer(cadenaConexion));
-builder.Services.AddScoped<IRepositorioLineaInvestigacion>(
-    _ => new RepositorioLineaInvestigacionSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioAreaConocimiento>(_ => new RepositorioAreaConocimientoSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioObjetivoDesarrollo>(_ => new RepositorioObjetivoDesarrolloSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioAreaAplicacion>(_ => new RepositorioAreaAplicacionSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioTerminoClave>(_ => new RepositorioTerminoClaveSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioUniversidad>(_ => new RepositorioUniversidadSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioLineaInvestigacion>(_ => new RepositorioLineaInvestigacionSqlServer(cadenaConexion));
 
 // Repositorios (v2)
 builder.Services.AddScoped<IRepositorioDocente>(_ => new RepositorioDocenteSqlServer(cadenaConexion));
@@ -66,14 +100,47 @@ builder.Services.AddScoped<IServicioOdsLinea, ServicioOdsLinea>();
 builder.Services.AddScoped<IRepositorioAaLinea>(_ => new RepositorioAaLineaSqlServer(cadenaConexion));
 builder.Services.AddScoped<IServicioAaLinea, ServicioAaLinea>();
 
+// ── FASE 3: SESIÓN ──
+builder.Services.AddScoped<IRepositorioSesion>(_ => new RepositorioSesionSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
+
 // Controladores y Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 // ---------------------------------------------------------------------------
-// El 422 no sale solo: ASP.NET responde 400 con otro formato por defecto.
-// Aquí lo reemplazamos para cumplir el contrato al pie de la letra.
+// CONFIGURACIÓN DE SWAGGER CON JWT (Fase 4)
+// ---------------------------------------------------------------------------
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Ingrese el token JWT. Ejemplo: eyJhbGciOiJIUzI1NiIs..."
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new List<string>()
+        }
+    });
+});
+
+// ---------------------------------------------------------------------------
+// El 422 personalizado
 // ---------------------------------------------------------------------------
 builder.Services.Configure<ApiBehaviorOptions>(opciones =>
 {
@@ -98,9 +165,14 @@ var app = builder.Build();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+
+// Middleware de autenticación y autorización
+app.UseAuthentication(); // Primero: ¿Quién es?
+app.UseAuthorization();  // Segundo: ¿Puede?
+
 app.MapControllers();
 
-// Diagnóstico: la versión ahora es "v2"
+// Diagnóstico
 app.MapGet("/", () => new
 {
     mensaje = "API Investigación — catálogos del módulo",
