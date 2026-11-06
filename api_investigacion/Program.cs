@@ -103,6 +103,7 @@ builder.Services.AddScoped<IServicioAaLinea, ServicioAaLinea>();
 // ── FASE 3: SESIÓN ──
 builder.Services.AddScoped<IRepositorioSesion>(_ => new RepositorioSesionSqlServer(cadenaConexion));
 builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
+builder.Services.AddScoped<IRepositorioAcceso>(_ => new RepositorioAccesoSqlServer(cadenaConexion));
 
 // Controladores y Swagger
 builder.Services.AddControllers();

@@ -3,11 +3,14 @@ using ApiInvestigacion.Modelos;
 using ApiInvestigacion.Peticiones;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ApiInvestigacion.Autorizacion;
 
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/area_aplicacion")]
+[Authorize]
 public class AreaAplicacionController : ControllerBase
 {
     private readonly IServicioAreaAplicacion _servicio;
