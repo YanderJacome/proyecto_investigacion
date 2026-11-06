@@ -41,7 +41,9 @@ GO
 -- LIMPIEZA (en orden inverso al de creación, por las claves foráneas)
 -- ============================================================
 IF OBJECT_ID('rol_usuario', 'U') IS NOT NULL DROP TABLE rol_usuario;
+IF OBJECT_ID('rutarol', 'U') IS NOT NULL DROP TABLE rutarol;
 IF OBJECT_ID('usuario', 'U') IS NOT NULL DROP TABLE usuario;
+IF OBJECT_ID('ruta', 'U') IS NOT NULL DROP TABLE ruta;
 IF OBJECT_ID('rol', 'U') IS NOT NULL DROP TABLE rol;
 IF OBJECT_ID('aa_linea', 'U') IS NOT NULL DROP TABLE aa_linea;
 IF OBJECT_ID('ods_linea', 'U') IS NOT NULL DROP TABLE ods_linea;
@@ -254,6 +256,15 @@ CREATE TABLE rol (
     activo BIT DEFAULT 1,
     fecha_creacion DATETIME DEFAULT GETDATE()
 );
+-- Tabla: ruta (NUEVA EN V3)
+CREATE TABLE ruta (
+    id INT IDENTITY(1,1) NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(200) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_ruta UNIQUE (nombre)
+);
+GO
 
 -- Tabla: usuario
 CREATE TABLE usuario (
@@ -276,6 +287,17 @@ CREATE TABLE rol_usuario (
     FOREIGN KEY (rol_id) REFERENCES rol(id) ON DELETE CASCADE
 );
 GO
+
+-- Tabla: rutarol (NUEVA EN V3)
+CREATE TABLE rutarol (
+    ruta_id INT NOT NULL,
+    rol_id INT NOT NULL,
+    PRIMARY KEY (ruta_id, rol_id),
+    FOREIGN KEY (ruta_id) REFERENCES ruta(id) ON DELETE CASCADE,
+    FOREIGN KEY (rol_id) REFERENCES rol(id) ON DELETE CASCADE
+);
+GO
+
 
 -- ============================================================
 -- DATOS DE REFERENCIA
@@ -1476,13 +1498,214 @@ BEGIN
 END;
 GO
 
+
 -- ============================================================
--- DATOS DE PRUEBA (Útiles para probar el frontend y el maestro-detalle)
--- (La especificación dice que nacen vacíos, pero estos datos 
---  facilitan la revisión visual del proyecto)
+-- PROCEDIMIENTOS ALMACENADOS - V3 (Seguridad y Permisos)
 -- ============================================================
 
--- (Aquí pegas todos los INSERT que te envié: líneas, docentes, grupos, semilleros, etc.)
+-- ============================================================
+-- CRUD SPs PARA TABLAS DE SEGURIDAD (v3)
+-- ============================================================
+
+-- 1. CRUD de USUARIOS
+CREATE PROCEDURE sp_listar_usuarios
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, username, email, nombre_completo, activo FROM usuario ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_usuario
+    @Username VARCHAR(100), @Password VARCHAR(255), @Email VARCHAR(150), @NombreCompleto VARCHAR(200)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO usuario (username, password, email, nombre_completo, activo)
+    VALUES (@Username, @Password, @Email, @NombreCompleto, 1);
+    SELECT * FROM usuario WHERE id = SCOPE_IDENTITY();
+END;
+GO
+
+CREATE PROCEDURE sp_actualizar_usuario
+    @Id INT, @Password VARCHAR(255), @NombreCompleto VARCHAR(200), @Activo BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE usuario 
+    SET password = COALESCE(NULLIF(@Password, ''), password), 
+        nombre_completo = @NombreCompleto, 
+        activo = @Activo
+    WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_usuario
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE usuario SET activo = 0 WHERE id = @Id;
+END;
+GO
+
+-- 2. CRUD de ROLES
+CREATE PROCEDURE sp_listar_roles
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre, descripcion, activo FROM rol ORDER BY id;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_rol
+    @Nombre VARCHAR(100), @Descripcion VARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO rol (nombre, descripcion) VALUES (@Nombre, @Descripcion);
+    SELECT * FROM rol WHERE id = SCOPE_IDENTITY();
+END;
+GO
+CREATE PROCEDURE sp_actualizar_rol
+    @Id INT, @Nombre VARCHAR(100), @Descripcion VARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE rol 
+    SET nombre = @Nombre, descripcion = @Descripcion 
+    WHERE id = @Id;
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_rol
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE rol SET activo = 0 WHERE id = @Id;
+END;
+GO
+
+
+-- 1. SP para el Login (Validar usuario)
+CREATE PROCEDURE sp_login_usuario
+    @Email VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT u.id, u.email, u.password, u.nombre_completo, r.nombre AS Rol
+    FROM usuario u
+    LEFT JOIN rol_usuario ru ON u.id = ru.usuario_id
+    LEFT JOIN rol r ON ru.rol_id = r.id
+    WHERE u.email = @Email AND u.activo = 1;
+END;
+GO
+
+CREATE PROCEDURE sp_verificar_acceso_ruta
+    @Email VARCHAR(150),
+    @NombreRuta VARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    IF EXISTS (
+        SELECT 1
+        FROM usuario u
+        INNER JOIN rol_usuario ru ON u.id = ru.usuario_id
+        INNER JOIN rutarol rr ON ru.rol_id = rr.rol_id
+        INNER JOIN ruta r ON rr.ruta_id = r.id
+        WHERE u.email = @Email 
+          AND r.nombre = @NombreRuta 
+          AND u.activo = 1
+    )
+        SELECT CAST(1 AS BIT) AS TieneAcceso;
+    ELSE
+        SELECT CAST(0 AS BIT) AS TieneAcceso;
+END;
+GO
+
+-- 3. SP para listar los permisos del usuario (Para el menú de Blazor)
+CREATE PROCEDURE sp_listar_permisos_usuario
+    @Email VARCHAR(150)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT r.nombre
+    FROM usuario u
+    INNER JOIN rol_usuario ru ON u.id = ru.usuario_id
+    INNER JOIN rutarol rr ON ru.rol_id = rr.rol_id
+    INNER JOIN ruta r ON rr.ruta_id = r.id
+    WHERE u.email = @Email AND u.activo = 1;
+END;
+GO
+
+-- 4. SP para sembrar las rutas (Opcional, para hacerlo desde código)
+CREATE PROCEDURE sp_listar_rutas
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT id, nombre, descripcion FROM ruta ORDER BY id;
+END;
+GO
+
+-- ============================================================
+-- CRUD SPs PARA RUTA Y RUTAROL (v3)
+-- ============================================================
+
+-- 1. CRUD de RUTA
+CREATE PROCEDURE sp_crear_ruta
+    @Nombre VARCHAR(100), @Descripcion VARCHAR(200)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO ruta (nombre, descripcion) VALUES (@Nombre, @Descripcion);
+    SELECT * FROM ruta WHERE id = SCOPE_IDENTITY();
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_ruta
+    @Id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE FROM ruta WHERE id = @Id; -- Borrado físico porque es un catálogo maestro
+END;
+GO
+
+-- 2. CRUD de RUTAROL
+CREATE PROCEDURE sp_listar_rutarol
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT rr.ruta_id, r.nombre AS ruta, rr.rol_id, ro.nombre AS rol
+    FROM rutarol rr
+    INNER JOIN ruta r ON rr.ruta_id = r.id
+    INNER JOIN rol ro ON rr.rol_id = ro.id;
+END;
+GO
+
+CREATE PROCEDURE sp_crear_rutarol
+    @RutaId INT, @RolId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO rutarol (ruta_id, rol_id) VALUES (@RutaId, @RolId);
+END;
+GO
+
+CREATE PROCEDURE sp_eliminar_rutarol
+    @RutaId INT, @RolId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE FROM rutarol WHERE ruta_id = @RutaId AND rol_id = @RolId;
+END;
+GO
+
+
+
+
 USE investigacion_local;
 GO
 
@@ -1581,14 +1804,56 @@ INSERT INTO aa_linea (area_aplicacion, linea_investigacion) VALUES
 (10, 2); -- Software -> Información y comunicaciones
 GO
 
-
-
 -- ============================================================
--- Conteos esperados. El smoke test de 7_quickstart.md depende de ellos:
---   universidad                         6 filas
---   objetivo_desarrollo_sostenible     17 filas
---   area_aplicacion                    21 filas
---   area_conocimiento                 218 filas
---   termino_clave                       0 filas (el Excel no trae datos)
---   linea_investigacion                 0 filas (el Excel no trae datos)
+-- DATOS DE PRUEBA V3: Rutas, Roles, Usuarios y Permisos
 -- ============================================================
+
+-- Insertar las rutas (Interfaces)
+INSERT INTO ruta (nombre, descripcion) VALUES 
+('interfaz.inicio', 'Pantalla de inicio'),
+('interfaz.areas-conocimiento', 'Catálogo de áreas'),
+('interfaz.ods', 'Catálogo de ODS'),
+('interfaz.areas-aplicacion', 'Catálogo de áreas de aplicación'),
+('interfaz.terminos-clave', 'Catálogo de términos'),
+('interfaz.universidades', 'Catálogo de universidades'),
+('interfaz.lineas-investigacion', 'Catálogo de líneas'),
+('interfaz.docentes', 'Gestión de docentes'),
+('interfaz.grupos', 'Gestión de grupos'),
+('interfaz.semilleros', 'Gestión de semilleros'),
+('interfaz.participa-grupo', 'Tabla puente docente-grupo'),
+('interfaz.grupo-linea', 'Tabla puente grupo-línea'),
+('interfaz.participa-semillero', 'Tabla puente docente-semillero'),
+('interfaz.semillero-linea', 'Tabla puente semillero-línea'),
+('interfaz.ac-linea', 'Tabla puente área-línea'),
+('interfaz.ods-linea', 'Tabla puente ODS-línea'),
+('interfaz.aa-linea', 'Tabla puente área aplicación-línea');
+
+-- Insertar los roles
+INSERT INTO rol (nombre, descripcion) VALUES 
+('Administrador', 'Acceso total'),
+('Docente', 'Acceso a docentes, grupos y semilleros'),
+('Estudiante', 'Acceso de lectura a catálogos');
+
+-- Insertar los usuarios con hash de BCrypt (contraseña: admin123, docente123, estudiante123)
+-- Nota: Debes generar los hashes reales con BCrypt y pegarlos aquí.
+INSERT INTO usuario (username, email, password, nombre_completo) VALUES 
+('admin', 'admin@correo.com', '$2a$12$PJf6LIuW8uL9q9hK0LsG0ebvUll.eLcJgg6lmTIPVk84p0fwD0T5u', 'Administrador'),
+('docente', 'docente@correo.com', '$2a$12$MeuuKTqIN3JeEYGUCMtbueU5k8QVy7mmiB.yVDkT9hUp0FIyyrdZ2', 'Docente de Prueba'),
+('estudiante', 'estudiante@correo.com', '$2a$12$6jj6g3NiJU9QJ/DmPifIc.z4LP/csDIdbmZKlRgLAYfFcMz4S.Y9a', 'Estudiante de Prueba');
+
+-- Asignar roles a los usuarios (usando el ID autogenerado)
+INSERT INTO rol_usuario (usuario_id, rol_id) VALUES 
+((SELECT id FROM usuario WHERE email = 'admin@correo.com'), 1), -- admin -> Administrador
+((SELECT id FROM usuario WHERE email = 'docente@correo.com'), 2), -- docente -> Docente
+((SELECT id FROM usuario WHERE email = 'estudiante@correo.com'), 3); -- estudiante -> Estudiante
+
+-- Asignar permisos a los roles
+-- Administrador (rol 1): todas las rutas (del 1 al 17)
+INSERT INTO rutarol (ruta_id, rol_id) SELECT id, 1 FROM ruta;
+
+-- Docente (rol 2): inicio, docentes, grupos, semilleros y puentes (IDs: 1, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+INSERT INTO rutarol (ruta_id, rol_id) VALUES (1, 2), (8, 2), (9, 2), (10, 2), (11, 2), (12, 2), (13, 2), (14, 2), (15, 2), (16, 2), (17, 2);
+
+-- Estudiante (rol 3): inicio y catálogos básicos (IDs: 1, 2, 3, 4, 5, 6, 7)
+INSERT INTO rutarol (ruta_id, rol_id) VALUES (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (6, 3), (7, 3);
+GO
