@@ -2,12 +2,12 @@ using ApiInvestigacion.Repositorios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using ApiInvestigacion.Autorizacion;
+
 namespace ApiInvestigacion.Controllers;
 
 [ApiController]
 [Route("api/permisos")]
-[Authorize]
+[Authorize] // Exige token, pero NO exige permiso (es para armar el menú)
 public class PermisosController : ControllerBase
 {
     private readonly IRepositorioAcceso _repositorio;
@@ -16,6 +16,7 @@ public class PermisosController : ControllerBase
     [HttpGet("mios")]
     public async Task<IActionResult> ObtenerMisPermisos()
     {
+        // El correo sale del token, no de la URL
         var email = User.FindFirst(ClaimTypes.Email)?.Value 
                  ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         
