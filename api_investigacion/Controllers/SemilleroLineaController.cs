@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/semillero_linea")]
 [Authorize]
+[ExigePermiso("interfaz.semillero-linea")]
 public class SemilleroLineaController : ControllerBase
 {
     private readonly IServicioSemilleroLinea _servicio;

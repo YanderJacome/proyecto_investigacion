@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/universidad")]
 [Authorize]
+[ExigePermiso("interfaz.universidades")]
 public class UniversidadController : ControllerBase
 {
     private readonly IServicioUniversidad _servicio;

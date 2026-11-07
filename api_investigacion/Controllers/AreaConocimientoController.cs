@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/area_conocimiento")]
 [Authorize]
+[ExigePermiso("interfaz.areas-conocimiento")] 
 public class AreaConocimientoController : ControllerBase
 {
     private readonly IServicioAreaConocimiento _servicio;

@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/grupo_investigacion")]
 [Authorize]
+[ExigePermiso("interfaz.grupos")]
 public class GrupoController : ControllerBase
 {
     private readonly IServicioGrupo _servicio;

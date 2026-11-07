@@ -1835,12 +1835,11 @@ INSERT INTO rol (nombre, descripcion) VALUES
 ('Estudiante', 'Acceso de lectura a catálogos');
 
 -- Insertar los usuarios con hash de BCrypt (contraseña: admin123, docente123, estudiante123)
--- Nota: Debes generar los hashes reales con BCrypt y pegarlos aquí.
 INSERT INTO usuario (username, email, password, nombre_completo) VALUES 
 ('admin', 'admin@correo.com', '$2a$12$PJf6LIuW8uL9q9hK0LsG0ebvUll.eLcJgg6lmTIPVk84p0fwD0T5u', 'Administrador'),
-('docente', 'docente@correo.com', '$2a$12$MeuuKTqIN3JeEYGUCMtbueU5k8QVy7mmiB.yVDkT9hUp0FIyyrdZ2', 'Docente de Prueba'),
-('estudiante', 'estudiante@correo.com', '$2a$12$6jj6g3NiJU9QJ/DmPifIc.z4LP/csDIdbmZKlRgLAYfFcMz4S.Y9a', 'Estudiante de Prueba');
-
+('docente', 'docente@correo.com', '$2a$12$z.0A4ZGUr8.oBDAi3kfVdODUbngFvcA27Bl4vxh0XdgPVgKrL83me', 'Docente de Prueba'),
+('estudiante', 'estudiante@correo.com', '$2a$12$JCoLwUn3kJuZX4KFtwUdAOoHSgAKDBhFUh1wUbKW8Bzh9Q1GNJKoW', 'Estudiante de Prueba');
+go
 -- Asignar roles a los usuarios (usando el ID autogenerado)
 INSERT INTO rol_usuario (usuario_id, rol_id) VALUES 
 ((SELECT id FROM usuario WHERE email = 'admin@correo.com'), 1), -- admin -> Administrador
