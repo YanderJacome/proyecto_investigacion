@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/participa_grupo")]
 [Authorize]
+[ExigePermiso("interfaz.participa-grupo")]
 public class ParticipaGrupoController : ControllerBase
 {
     private readonly IServicioParticipaGrupo _servicio;

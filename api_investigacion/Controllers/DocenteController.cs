@@ -10,6 +10,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/docente")]
 [Authorize]
+[ExigePermiso("interfaz.docentes")]
 public class DocenteController : ControllerBase
 {
     private readonly IServicioDocente _servicio;

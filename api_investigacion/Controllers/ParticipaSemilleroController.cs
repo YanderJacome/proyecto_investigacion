@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/participa_semillero")]
 [Authorize]
+[ExigePermiso("interfaz.participa-semillero")]
 public class ParticipaSemilleroController : ControllerBase
 {
     private readonly IServicioParticipaSemillero _servicio;

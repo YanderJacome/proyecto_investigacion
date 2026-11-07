@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/termino_clave")]
 [Authorize]
+[ExigePermiso("interfaz.terminos-clave")]
 public class TerminoClaveController : ControllerBase
 {
     private readonly IServicioTerminoClave _servicio;

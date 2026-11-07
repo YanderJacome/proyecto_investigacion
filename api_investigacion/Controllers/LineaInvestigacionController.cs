@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/linea_investigacion")]
 [Authorize]
+[ExigePermiso("interfaz.lineas-investigacion")] 
 public class LineaInvestigacionController : ControllerBase
 {
     private readonly IServicioLineaInvestigacion _servicio;

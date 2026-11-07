@@ -12,6 +12,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/grupo_linea")]
 [Authorize]
+[ExigePermiso("interfaz.grupo-linea")]
 public class GrupoLineaController : ControllerBase
 {
     private readonly IServicioGrupoLinea _servicio;

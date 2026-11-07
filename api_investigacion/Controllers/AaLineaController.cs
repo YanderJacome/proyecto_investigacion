@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/aa_linea")]
 [Authorize]
+[ExigePermiso("interfaz.aa-linea")]
 public class AaLineaController : ControllerBase
 {
     private readonly IServicioAaLinea _servicio;

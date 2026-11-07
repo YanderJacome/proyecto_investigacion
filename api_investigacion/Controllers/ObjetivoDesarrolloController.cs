@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/objetivo_desarrollo_sostenible")]
 [Authorize]
+[ExigePermiso("interfaz.ods")]
 public class ObjetivoDesarrolloController : ControllerBase
 {
     private readonly IServicioObjetivoDesarrollo _servicio;

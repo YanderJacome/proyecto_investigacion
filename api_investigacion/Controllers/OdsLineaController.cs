@@ -11,6 +11,7 @@ namespace ApiInvestigacion.Controllers;
 [ApiController]
 [Route("api/ods_linea")]
 [Authorize]
+[ExigePermiso("interfaz.ods-linea")]
 public class OdsLineaController : ControllerBase
 {
     private readonly IServicioOdsLinea _servicio;
