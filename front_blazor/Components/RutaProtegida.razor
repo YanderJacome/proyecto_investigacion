@@ -1,0 +1,27 @@
+@using FrontInvestigacion.Servicios
+@inject EstadoSesion Estado
+@inject NavigationManager Nav
+@using Microsoft.AspNetCore.Components.Routing
+
+@if (Estado.EstaAutenticado || EsRutaLogin)
+{
+    <RouteView RouteData="@RouteData" DefaultLayout="@typeof(Layout.MainLayout)" />
+    <FocusOnNavigate RouteData="@RouteData" Selector="h1" />
+}
+else
+{
+    @if (!_redirigiendo)
+    {
+        _redirigiendo = true;
+        Nav.NavigateTo("/login");
+    }
+}
+
+@code {
+    [Parameter] public RouteData? RouteData { get; set; }
+
+    private bool _redirigiendo;
+
+    // Verificamos si la página actual es la de Login (para no hacer un bucle infinito)
+    private bool EsRutaLogin => RouteData?.PageType == typeof(Components.Pages.Sesion);
+}

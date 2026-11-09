@@ -1,11 +1,19 @@
 @inherits LayoutComponentBase
+@using FrontInvestigacion.Servicios
+@inject EstadoSesion Estado
 
 <div class="pagina">
-    <NavMenu />
+    @if (Estado.EstaAutenticado)
+    {
+        <NavMenu />
+    }
+    
     <main class="contenido">
+        <SesionActual />
         @Body
     </main>
+    
     <footer class="pie">
-        <p>Módulo Investigación — v2 · Catálogos</p>
+        <p>Módulo Investigación — v3 · Catálogos con seguridad</p>
     </footer>
 </div>

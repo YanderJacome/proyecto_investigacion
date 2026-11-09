@@ -40,7 +40,10 @@ builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSemilleroLinea>(
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAcLinea>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioOdsLinea>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAaLinea>();
-
+//V3 CONTROL DE ACCESOS
+// ── FASE 7: Sesión ──
+builder.Services.AddScoped<FrontInvestigacion.Servicios.EstadoSesion>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSesion>();
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");
 
