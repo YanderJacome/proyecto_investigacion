@@ -1,12 +1,19 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Headers; // <-- NUEVO
 
 namespace FrontInvestigacion.Servicios;
 
 public class ServicioGrupo
 {
     private readonly HttpClient _http;
-    public ServicioGrupo(HttpClient http) { _http = http; }
+    private readonly EstadoSesion _estado; // <-- NUEVO
+
+    public ServicioGrupo(HttpClient http, EstadoSesion estado) // <-- NUEVO
+    { 
+        _http = http; 
+        _estado = estado;
+    }
 
     public record Resultado<T>(bool Ok, T? Datos, List<string> Errores);
 
@@ -21,14 +28,19 @@ public class ServicioGrupo
         public int? Universidsad { get; set; }
         public int Interno { get; set; }
         public string Ambito { get; set; } = "";
-        public int TotalSemilleros { get; set; } // Solo lectura
+        public int TotalSemilleros { get; set; }
     }
 
     public async Task<Resultado<List<Grupo>>> ListarAsync()
     {
         try
         {
-            var resp = await _http.GetAsync("/api/grupo_investigacion?limite=1000");
+            var req = new HttpRequestMessage(HttpMethod.Get, "/api/grupo_investigacion?limite=1000"); // <-- NUEVO
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
+
             if (resp.StatusCode == System.Net.HttpStatusCode.NoContent) return new(true, new(), new());
             if (!resp.IsSuccessStatusCode) return await Error<List<Grupo>>(resp);
             var datos = await resp.Content.ReadFromJsonAsync<Sobre>();
@@ -42,10 +54,66 @@ public class ServicioGrupo
     public async Task<Resultado<bool>> ActualizarParcialAsync(int id, Dictionary<string, object?> c) => await Patch($"/api/grupo_investigacion/{id}", c);
     public async Task<Resultado<bool>> EliminarAsync(int id) => await Delete($"/api/grupo_investigacion/{id}");
 
-    private async Task<Resultado<bool>> Post(string url, object b) { try { return await SinDatos(await _http.PostAsJsonAsync(url, b)); } catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } }
-    private async Task<Resultado<bool>> Put(string url, object b) { try { return await SinDatos(await _http.PutAsJsonAsync(url, b)); } catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } }
-    private async Task<Resultado<bool>> Patch(string url, object b) { try { return await SinDatos(await _http.PatchAsJsonAsync(url, b)); } catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } }
-    private async Task<Resultado<bool>> Delete(string url) { try { return await SinDatos(await _http.DeleteAsync(url)); } catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } }
+    // <-- NUEVO: HttpRequestMessage en todos los métodos
+    private async Task<Resultado<bool>> Post(string url, object b) 
+    { 
+        try 
+        { 
+            var req = new HttpRequestMessage(HttpMethod.Post, url);
+            req.Content = JsonContent.Create(b);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
+            return await SinDatos(resp); 
+        } 
+        catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } 
+    }
+
+    private async Task<Resultado<bool>> Put(string url, object b) 
+    { 
+        try 
+        { 
+            var req = new HttpRequestMessage(HttpMethod.Put, url);
+            req.Content = JsonContent.Create(b);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
+            return await SinDatos(resp); 
+        } 
+        catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } 
+    }
+
+    private async Task<Resultado<bool>> Patch(string url, object b) 
+    { 
+        try 
+        { 
+            var req = new HttpRequestMessage(HttpMethod.Patch, url);
+            req.Content = JsonContent.Create(b);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
+            return await SinDatos(resp); 
+        } 
+        catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } 
+    }
+
+    private async Task<Resultado<bool>> Delete(string url) 
+    { 
+        try 
+        { 
+            var req = new HttpRequestMessage(HttpMethod.Delete, url);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
+            return await SinDatos(resp); 
+        } 
+        catch (HttpRequestException) { return new(false, false, new() { "El servicio no está disponible. ¿Está arriba la API?" }); } 
+    }
+    
     private async Task<Resultado<bool>> SinDatos(HttpResponseMessage r) => r.IsSuccessStatusCode ? new(true, true, new()) : await Error<bool>(r);
     
     private async Task<Resultado<T>> Error<T>(HttpResponseMessage r)
