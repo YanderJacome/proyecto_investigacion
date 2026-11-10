@@ -1,12 +1,7 @@
-using System.Security.Claims;
 using FrontInvestigacion.Modelos;
 
 namespace FrontInvestigacion.Servicios;
 
-/// <summary>
-/// Guarda el estado de la sesión en el CIRCUITO de Blazor (scoped).
-/// No se usa singleton porque habría un solo token para todos los navegadores.
-/// </summary>
 public class EstadoSesion
 {
     public string? Token { get; private set; }
@@ -16,17 +11,22 @@ public class EstadoSesion
 
     public bool EstaAutenticado => !string.IsNullOrEmpty(Token);
 
+    // NUEVO: Este evento avisa a la interfaz que algo cambió
+    public event Action? OnChange;
+
     public void IniciarSesion(string token, string email, List<string> roles)
     {
         Token = token;
         Email = email;
         Roles = roles;
-        Permisos.Clear(); // se llenarán después de consultar /api/permisos/mios
+        Permisos.Clear();
+        NotificarCambio();
     }
 
     public void EstablecerPermisos(List<string> permisos)
     {
         Permisos = permisos;
+        NotificarCambio();
     }
 
     public void CerrarSesion()
@@ -35,5 +35,8 @@ public class EstadoSesion
         Email = null;
         Roles.Clear();
         Permisos.Clear();
+        NotificarCambio();
     }
+
+    private void NotificarCambio() => OnChange?.Invoke();
 }

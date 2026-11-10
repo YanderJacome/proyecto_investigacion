@@ -1,24 +1,49 @@
+@using FrontInvestigacion.Servicios
+@inject EstadoSesion Estado
+@implements IDisposable
+
 <nav class="menu">
     <h1 class="menu-titulo">Investigación</h1>
     <ul>
-        <li><NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink></li>
-        <li><NavLink href="/areas-de-conocimiento">Áreas de conocimiento</NavLink></li>
-        <li><NavLink href="/ods">ODS</NavLink></li>
-        <li><NavLink href="/areas-aplicacion">Áreas de aplicación</NavLink></li>
-        <li><NavLink href="/terminos-clave">Términos clave</NavLink></li>
-        <li><NavLink href="/universidades">Universidades</NavLink></li>
-        <li><NavLink href="/lineas-investigacion">Líneas de investigación</NavLink></li>
-        <li><NavLink href="/docentes">Docentes</NavLink></li>
-        <li><NavLink href="/grupos">Grupos</NavLink></li>
-        <li><NavLink href="/semilleros">Semilleros</NavLink></li>
-                <li style="margin-top: 1rem; font-weight: bold; color: #888; font-size: 0.9em;">Tablas Puente</li>
-        <li><NavLink href="/participa-grupo">Participaciones en Grupos</NavLink></li>
-        <li><NavLink href="/grupo-linea">Líneas por Grupo</NavLink></li>
-        <li><NavLink href="/participa-semillero">Participaciones en Semilleros</NavLink></li>
-        <li><NavLink href="/semillero-linea">Líneas por Semillero</NavLink></li>
-        <li><NavLink href="/ac-linea">Áreas por Línea</NavLink></li>
-        <li><NavLink href="/ods-linea">ODS por Línea</NavLink></li>
-        <li><NavLink href="/aa-linea">Áreas Aplicación por Línea</NavLink></li>
+        @if (TienePermiso("interfaz.inicio")) { <li><NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink></li> }
+        @if (TienePermiso("interfaz.areas-conocimiento")) { <li><NavLink href="/areas-de-conocimiento">Áreas de conocimiento</NavLink></li> }
+        @if (TienePermiso("interfaz.ods")) { <li><NavLink href="/ods">ODS</NavLink></li> }
+        @if (TienePermiso("interfaz.areas-aplicacion")) { <li><NavLink href="/areas-aplicacion">Áreas de aplicación</NavLink></li> }
+        @if (TienePermiso("interfaz.terminos-clave")) { <li><NavLink href="/terminos-clave">Términos clave</NavLink></li> }
+        @if (TienePermiso("interfaz.universidades")) { <li><NavLink href="/universidades">Universidades</NavLink></li> }
+        @if (TienePermiso("interfaz.lineas-investigacion")) { <li><NavLink href="/lineas-investigacion">Líneas de investigación</NavLink></li> }
+        @if (TienePermiso("interfaz.docentes")) { <li><NavLink href="/docentes">Docentes</NavLink></li> }
+        @if (TienePermiso("interfaz.grupos")) { <li><NavLink href="/grupos">Grupos</NavLink></li> }
+        @if (TienePermiso("interfaz.semilleros")) { <li><NavLink href="/semilleros">Semilleros</NavLink></li> }
         
+        @if (TienePermiso("interfaz.participa-grupo") || TienePermiso("interfaz.grupo-linea") || TienePermiso("interfaz.participa-semillero") || TienePermiso("interfaz.semillero-linea") || TienePermiso("interfaz.ac-linea") || TienePermiso("interfaz.ods-linea") || TienePermiso("interfaz.aa-linea"))
+        {
+            <li style="margin-top: 1rem; font-weight: bold; color: #888; font-size: 0.9em;">Tablas Puente</li>
+            
+            @if (TienePermiso("interfaz.participa-grupo")) { <li><NavLink href="/participa-grupo">Participaciones en Grupos</NavLink></li> }
+            @if (TienePermiso("interfaz.grupo-linea")) { <li><NavLink href="/grupo-linea">Líneas por Grupo</NavLink></li> }
+            @if (TienePermiso("interfaz.participa-semillero")) { <li><NavLink href="/participa-semillero">Participaciones en Semilleros</NavLink></li> }
+            @if (TienePermiso("interfaz.semillero-linea")) { <li><NavLink href="/semillero-linea">Líneas por Semillero</NavLink></li> }
+            @if (TienePermiso("interfaz.ac-linea")) { <li><NavLink href="/ac-linea">Áreas por Línea</NavLink></li> }
+            @if (TienePermiso("interfaz.ods-linea")) { <li><NavLink href="/ods-linea">ODS por Línea</NavLink></li> }
+            @if (TienePermiso("interfaz.aa-linea")) { <li><NavLink href="/aa-linea">Áreas Aplicación por Línea</NavLink></li> }
+        }
     </ul>
 </nav>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Estado.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        Estado.OnChange -= StateHasChanged;
+    }
+
+    private bool TienePermiso(string permiso)
+    {
+        return Estado.Permisos.Contains(permiso);
+    }
+}

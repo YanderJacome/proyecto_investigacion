@@ -49,27 +49,32 @@ public class ServicioSesion
 
     /// <summary>Pide los permisos al endpoint protegido y los guarda en el EstadoSesion.</summary>
     private async Task CargarPermisosAsync()
+{
+    if (string.IsNullOrEmpty(_estado.Token)) return;
+    try
     {
-        if (string.IsNullOrEmpty(_estado.Token)) return;
+        var req = new HttpRequestMessage(HttpMethod.Get, "/api/permisos/mios");
+        req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _estado.Token);
+        var resp = await _http.SendAsync(req);
+        
+        // AGREGA ESTO TEMPORALMENTE PARA DEPURAR
+        var jsonRaw = await resp.Content.ReadAsStringAsync();
+        Console.WriteLine($"[DEBUG] Status de permisos: {resp.StatusCode}, Respuesta: {jsonRaw}");
 
-        try
+        if (!resp.IsSuccessStatusCode) return;
+
+        var doc = JsonDocument.Parse(jsonRaw);
+        if (doc.RootElement.TryGetProperty("datos", out var datos))
         {
-            var req = new HttpRequestMessage(HttpMethod.Get, "/api/permisos/mios");
-            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _estado.Token);
-
-            var resp = await _http.SendAsync(req);
-            if (!resp.IsSuccessStatusCode) return;
-
-            var json = await resp.Content.ReadAsStringAsync();
-            var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("datos", out var datos))
-            {
-                var permisos = datos.EnumerateArray().Select(x => x.GetString() ?? "").ToList();
-                _estado.EstablecerPermisos(permisos);
-            }
+            var permisos = datos.EnumerateArray().Select(x => x.GetString() ?? "").ToList();
+            _estado.EstablecerPermisos(permisos);
         }
-        catch { /* silencio: si falla, el menú queda vacío */ }
     }
+    catch (Exception ex) 
+    { 
+        Console.WriteLine($"[DEBUG] Error en CargarPermisos: {ex.Message}");
+    }
+}
 
     public void CerrarSesion() => _estado.CerrarSesion();
 }

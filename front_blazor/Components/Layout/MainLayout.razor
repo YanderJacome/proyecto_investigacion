@@ -1,19 +1,44 @@
 @inherits LayoutComponentBase
 @using FrontInvestigacion.Servicios
 @inject EstadoSesion Estado
+@inject NavigationManager Nav
+@implements IDisposable
 
-<div class="pagina">
-    @if (Estado.EstaAutenticado)
+@if (Nav.Uri.EndsWith("/login"))
+{
+    @* En la pantalla de login, no mostramos menú ni barras *@
+    @Body
+}
+else
+{
+    <div class="pagina">
+        @if (Estado.EstaAutenticado)
+        {
+            <NavMenu />
+        }
+        
+        <main class="contenido" style="position: relative;">
+            <div style="background-color: #2c3e50; padding: 10px 20px; text-align: right; border-bottom: 2px solid #1a252f; margin-bottom: 20px;">
+                <SesionActual />
+            </div>
+
+            @Body
+        </main>
+        
+        <footer class="pie">
+            <p>Módulo Investigación — v3 · Catálogos con seguridad</p>
+        </footer>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized()
     {
-        <NavMenu />
+        Estado.OnChange += StateHasChanged;
     }
-    
-    <main class="contenido">
-        <SesionActual />
-        @Body
-    </main>
-    
-    <footer class="pie">
-        <p>Módulo Investigación — v3 · Catálogos con seguridad</p>
-    </footer>
-</div>
+
+    public void Dispose()
+    {
+        Estado.OnChange -= StateHasChanged;
+    }
+}

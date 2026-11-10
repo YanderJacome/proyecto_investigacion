@@ -2,27 +2,41 @@
 @inject EstadoSesion Estado
 @inject ServicioSesion ServicioSesion
 @inject NavigationManager Nav
+@implements IDisposable
 
 @if (Estado.EstaAutenticado)
 {
-    <div style="display:flex; align-items:center; gap:1rem; padding:0.5rem 1rem; background:#333; color:white;">
-        <span>👤 @Estado.Email</span>
-        <span style="font-size:0.8em; color:#bbb;">@string.Join(", ", Estado.Roles)</span>
-        <button class="boton boton-peligro boton-pequeno" @onclick="Salir">Cerrar sesión</button>
+    <div style="display:flex; justify-content:flex-end; align-items:center; gap:15px; color: white;">
+        <span>
+            👤 <strong>@Estado.Email</strong> 
+            <span style="background:#3498db; padding:2px 8px; border-radius:10px; font-size:0.8em; margin-left:10px;">
+                @string.Join(" / ", Estado.Roles)
+            </span>
+        </span>
+        <button class="boton boton-peligro boton-pequeno" @onclick="Salir" style="margin:0;">Cerrar sesión</button>
     </div>
 }
 else
 {
-    <div style="padding:0.5rem 1rem; background:#333; color:white;">
-        <a href="/login" style="color:#8cf;">Iniciar sesión</a>
-    </div>
+    <a href="/login" style="color: #3498db; font-weight: bold; text-decoration: none;">Iniciar sesión</a>
 }
 
 @code {
+    protected override void OnInitialized()
+    {
+        // Se suscribe al evento para redibujarse cuando cambie la sesión
+        Estado.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        // Se desuscribe para evitar fugas de memoria
+        Estado.OnChange -= StateHasChanged;
+    }
+
     private void Salir()
     {
         ServicioSesion.CerrarSesion();
         Nav.NavigateTo("/login");
-        Nav.Refresh();
     }
 }
