@@ -1,0 +1,28 @@
+@using FrontInvestigacion.Servicios
+@inject EstadoSesion Estado
+@inject ServicioSesion ServicioSesion
+@inject NavigationManager Nav
+
+@if (Estado.EstaAutenticado)
+{
+    <div style="display:flex; align-items:center; gap:1rem; padding:0.5rem 1rem; background:#333; color:white;">
+        <span>👤 @Estado.Email</span>
+        <span style="font-size:0.8em; color:#bbb;">@string.Join(", ", Estado.Roles)</span>
+        <button class="boton boton-peligro boton-pequeno" @onclick="Salir">Cerrar sesión</button>
+    </div>
+}
+else
+{
+    <div style="padding:0.5rem 1rem; background:#333; color:white;">
+        <a href="/login" style="color:#8cf;">Iniciar sesión</a>
+    </div>
+}
+
+@code {
+    private void Salir()
+    {
+        ServicioSesion.CerrarSesion();
+        Nav.NavigateTo("/login");
+        Nav.Refresh();
+    }
+}

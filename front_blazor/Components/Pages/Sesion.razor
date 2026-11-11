@@ -1,0 +1,54 @@
+@page "/login"
+@using FrontInvestigacion.Servicios
+@inject ServicioSesion ServicioSesion
+@inject NavigationManager Nav
+
+<h2>Iniciar sesión</h2>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alerta alerta-error">@error</div>
+}
+
+<div class="formulario">
+    <div class="campo">
+        <label>Correo electrónico</label>
+        <input type="email" @bind="email" placeholder="admin@correo.com" />
+    </div>
+    <div class="campo">
+        <label>Contraseña</label>
+        <input type="password" @bind="password" />
+    </div>
+
+    <div class="botones-formulario">
+        <button class="boton boton-exito" @onclick="Iniciar" disabled="@cargando">
+            @(cargando ? "Ingresando…" : "Ingresar")
+        </button>
+    </div>
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string? error;
+    private bool cargando;
+
+    private async Task Iniciar()
+    {
+        error = null;
+        cargando = true;
+
+        var (ok, err) = await ServicioSesion.IniciarSesionAsync(email, password);
+        cargando = false;
+
+        if (ok)
+        {
+            Nav.NavigateTo("/");
+            Nav.Refresh(); // Refresca el layout para que vea el menú actualizado
+        }
+        else
+        {
+            error = err;
+        }
+    }
+}
