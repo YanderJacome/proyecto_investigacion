@@ -3,27 +3,44 @@
 @inject ServicioSesion ServicioSesion
 @inject NavigationManager Nav
 
-<h2>Iniciar sesión</h2>
+<div class="login-fondo">
+    <div class="login-tarjeta">
+        
+        <div class="login-header">
+            <div class="login-icono">🎓</div>
+            <h1>Bienvenido</h1>
+            <p>Sistema de Gestión de Investigación</p>
+        </div>
 
-@if (!string.IsNullOrEmpty(error))
-{
-    <div class="alerta alerta-error">@error</div>
-}
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="alerta alerta-error" style="margin-bottom: 20px; font-size: 0.9em;">@error</div>
+        }
 
-<div class="formulario">
-    <div class="campo">
-        <label>Correo electrónico</label>
-        <input type="email" @bind="email" placeholder="admin@correo.com" />
-    </div>
-    <div class="campo">
-        <label>Contraseña</label>
-        <input type="password" @bind="password" />
-    </div>
+        <div class="login-form">
+            <div class="campo">
+                <label>Correo electrónico</label>
+                <input type="email" @bind="email" placeholder="usuario@correo.com" class="login-input" />
+            </div>
+            
+            <div class="campo">
+                <label>Contraseña</label>
+                <div class="password-container">
+                    <input type="@(mostrarPassword ? "text" : "password")" @bind="password" placeholder="••••••••" class="login-input" />
+                    <button type="button" class="ojo-btn" @onclick="() => mostrarPassword = !mostrarPassword">
+                        @(mostrarPassword ? "❌" : "👁️")
+                    </button>
+                </div>
+            </div>
 
-    <div class="botones-formulario">
-        <button class="boton boton-exito" @onclick="Iniciar" disabled="@cargando">
-            @(cargando ? "Ingresando…" : "Ingresar")
-        </button>
+            <button class="boton boton-login" @onclick="Iniciar" disabled="@cargando">
+                @(cargando ? "Verificando..." : "Iniciar Sesión")
+            </button>
+        </div>
+
+        <div class="login-footer">
+            <span>Módulo de Investigación · v3</span>
+        </div>
     </div>
 </div>
 
@@ -32,6 +49,7 @@
     private string password = "";
     private string? error;
     private bool cargando;
+    private bool mostrarPassword = false; // <-- NUEVO
 
     private async Task Iniciar()
     {
@@ -44,7 +62,7 @@
         if (ok)
         {
             Nav.NavigateTo("/");
-            Nav.Refresh(); // Refresca el layout para que vea el menú actualizado
+            Nav.Refresh();
         }
         else
         {
