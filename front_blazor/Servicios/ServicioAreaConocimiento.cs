@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Headers; // <-- NUEVO
 
 namespace FrontInvestigacion.Servicios;
 
@@ -11,16 +12,16 @@ namespace FrontInvestigacion.Servicios;
 public class ServicioAreaConocimiento
 {
     private readonly HttpClient _http;
+    private readonly EstadoSesion _estado; // <-- NUEVO
 
-    public ServicioAreaConocimiento(HttpClient http)
+    public ServicioAreaConocimiento(HttpClient http, EstadoSesion estado) // <-- NUEVO
     {
         _http = http;
+        _estado = estado;
     }
 
-    /// <summary>Resultado de una operación del front: OK con datos o error con mensajes.</summary>
     public record Resultado<T>(bool Ok, T? Datos, List<string> Errores);
 
-    // Modelo del front (no se comparte con la API — solo el JSON es común)
     public class AreaConocimiento
     {
         public string Id { get; set; } = "";
@@ -34,7 +35,12 @@ public class ServicioAreaConocimiento
     {
         try
         {
-            var resp = await _http.GetAsync("/api/area_conocimiento?limite=1000");
+            // <-- NUEVO
+            var req = new HttpRequestMessage(HttpMethod.Get, "/api/area_conocimiento?limite=1000");
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
 
             if (resp.StatusCode == System.Net.HttpStatusCode.NoContent)
                 return new Resultado<List<AreaConocimiento>>(true, new List<AreaConocimiento>(), new());
@@ -57,7 +63,13 @@ public class ServicioAreaConocimiento
     {
         try
         {
-            var resp = await _http.PostAsJsonAsync("/api/area_conocimiento", entidad);
+            // <-- NUEVO
+            var req = new HttpRequestMessage(HttpMethod.Post, "/api/area_conocimiento");
+            req.Content = JsonContent.Create(entidad);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
             return await TraducirSinDatos(resp);
         }
         catch (HttpRequestException)
@@ -72,7 +84,13 @@ public class ServicioAreaConocimiento
     {
         try
         {
-            var resp = await _http.PutAsJsonAsync($"/api/area_conocimiento/{id}", entidad);
+            // <-- NUEVO
+            var req = new HttpRequestMessage(HttpMethod.Put, $"/api/area_conocimiento/{id}");
+            req.Content = JsonContent.Create(entidad);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
             return await TraducirSinDatos(resp);
         }
         catch (HttpRequestException)
@@ -87,7 +105,13 @@ public class ServicioAreaConocimiento
     {
         try
         {
-            var resp = await _http.PatchAsJsonAsync($"/api/area_conocimiento/{id}", cambios);
+            // <-- NUEVO
+            var req = new HttpRequestMessage(HttpMethod.Patch, $"/api/area_conocimiento/{id}");
+            req.Content = JsonContent.Create(cambios);
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
             return await TraducirSinDatos(resp);
         }
         catch (HttpRequestException)
@@ -102,7 +126,12 @@ public class ServicioAreaConocimiento
     {
         try
         {
-            var resp = await _http.DeleteAsync($"/api/area_conocimiento/{id}");
+            // <-- NUEVO
+            var req = new HttpRequestMessage(HttpMethod.Delete, $"/api/area_conocimiento/{id}");
+            if (!string.IsNullOrEmpty(_estado.Token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _estado.Token);
+
+            var resp = await _http.SendAsync(req);
             return await TraducirSinDatos(resp);
         }
         catch (HttpRequestException)
@@ -120,14 +149,12 @@ public class ServicioAreaConocimiento
             var json = await resp.Content.ReadAsStringAsync();
             var doc = JsonDocument.Parse(json);
 
-            // Si viene `errores: [...]` (422), los usamos todos
             if (doc.RootElement.TryGetProperty("errores", out var errores))
             {
                 var lista = errores.EnumerateArray().Select(e => e.GetString() ?? "").ToList();
                 return new Resultado<T>(false, default, lista);
             }
 
-            // Si viene `mensaje` + `detalle` (400/404/500), los unimos
             var mensaje = doc.RootElement.TryGetProperty("mensaje", out var m) ? m.GetString() : "Error";
             var detalle = doc.RootElement.TryGetProperty("detalle", out var d) ? d.GetString() : "";
             return new Resultado<T>(false, default, new() { $"{mensaje} {detalle}".Trim() });
@@ -147,7 +174,6 @@ public class ServicioAreaConocimiento
         return traducido;
     }
 
-    // Clase interna para parsear el sobre {tabla, limite, total, datos}
     private class SobreListado
     {
         public List<AreaConocimiento> Datos { get; set; } = new();
