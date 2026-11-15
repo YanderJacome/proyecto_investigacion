@@ -167,6 +167,20 @@ else
             }
         </div>
     }
+
+
+        @* NUEVA SECCIÓN: ADMINISTRACIÓN *@
+    @if (TienePermiso("interfaz.usuarios"))
+    {
+        <h3 class="seccion-titulo" style="margin-top: 2rem;">Administración del Sistema</h3>
+        <div class="tarjetas">
+            <a href="/usuarios" class="tarjeta">
+                <div class="tarjeta-icono">🔐</div>
+                <div class="tarjeta-titulo">Usuarios y Roles</div>
+                <div class="tarjeta-info">Gestión de accesos</div>
+            </a>
+        </div>
+    }
 }
 
 @code {

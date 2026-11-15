@@ -104,6 +104,7 @@ builder.Services.AddScoped<IServicioAaLinea, ServicioAaLinea>();
 builder.Services.AddScoped<IRepositorioSesion>(_ => new RepositorioSesionSqlServer(cadenaConexion));
 builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
 builder.Services.AddScoped<IRepositorioAcceso>(_ => new RepositorioAccesoSqlServer(cadenaConexion));
+builder.Services.AddScoped<IRepositorioUsuario>(_ => new RepositorioUsuarioSqlServer(cadenaConexion));
 
 // Controladores y Swagger
 builder.Services.AddControllers();

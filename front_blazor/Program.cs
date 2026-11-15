@@ -44,6 +44,7 @@ builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAaLinea>();
 // ── FASE 7: Sesión ──
 builder.Services.AddScoped<FrontInvestigacion.Servicios.EstadoSesion>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSesion>();
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioUsuario>();
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");
 

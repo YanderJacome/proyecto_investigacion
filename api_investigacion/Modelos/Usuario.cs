@@ -8,4 +8,7 @@ public class Usuario
     public string Email { get; set; } = string.Empty;
     public string? NombreCompleto { get; set; }
     public bool Activo { get; set; } = true;
+    
+    // NUEVO: Para mostrar los roles en la tabla del frontend
+    public string RolesTexto { get; set; } = string.Empty; 
 }

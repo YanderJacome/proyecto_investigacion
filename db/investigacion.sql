@@ -1703,6 +1703,53 @@ BEGIN
 END;
 GO
 
+USE investigacion_local;
+GO
+
+CREATE OR ALTER PROCEDURE sp_listar_usuarios_con_roles
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT u.id, 
+           u.username, 
+           u.email, 
+           u.nombre_completo, 
+           u.activo,
+           -- EL FIX: Le ponemos el alias AS RolesTexto para que Dapper lo mapee
+           CAST(ISNULL(STUFF((SELECT ', ' + r.nombre 
+                         FROM rol_usuario ru 
+                         INNER JOIN rol r ON ru.rol_id = r.id 
+                         WHERE ru.usuario_id = u.id 
+                         FOR XML PATH('')), 1, 2, ''), '') AS NVARCHAR(MAX)) AS RolesTexto
+    FROM usuario u
+    ORDER BY u.id;
+END;
+GO
+
+-- Asignar un rol a un usuario
+CREATE PROCEDURE sp_asignar_rol_usuario
+    @UsuarioId INT, @RolId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM rol_usuario WHERE usuario_id = @UsuarioId AND rol_id = @RolId)
+    BEGIN
+        INSERT INTO rol_usuario (usuario_id, rol_id) VALUES (@UsuarioId, @RolId);
+    END
+END;
+GO
+
+-- Eliminar un rol a un usuario (por si se equivocan)
+CREATE PROCEDURE sp_eliminar_rol_usuario
+    @UsuarioId INT, @RolId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE FROM rol_usuario WHERE usuario_id = @UsuarioId AND rol_id = @RolId;
+END;
+GO
+
+
 
 
 
@@ -1826,7 +1873,9 @@ INSERT INTO ruta (nombre, descripcion) VALUES
 ('interfaz.semillero-linea', 'Tabla puente semillero-línea'),
 ('interfaz.ac-linea', 'Tabla puente área-línea'),
 ('interfaz.ods-linea', 'Tabla puente ODS-línea'),
-('interfaz.aa-linea', 'Tabla puente área aplicación-línea');
+('interfaz.aa-linea', 'Tabla puente área aplicación-línea'),
+('interfaz.usuarios', 'Gestión de usuarios'),    -- NUEVA
+('interfaz.roles', 'Gestión de roles');          -- NUEVA
 
 -- Insertar los roles
 INSERT INTO rol (nombre, descripcion) VALUES 
@@ -1847,7 +1896,7 @@ INSERT INTO rol_usuario (usuario_id, rol_id) VALUES
 ((SELECT id FROM usuario WHERE email = 'estudiante@correo.com'), 3); -- estudiante -> Estudiante
 
 -- Asignar permisos a los roles
--- Administrador (rol 1): todas las rutas (del 1 al 17)
+-- Administrador (rol 1): todas las rutas (del 1 al 19)
 INSERT INTO rutarol (ruta_id, rol_id) SELECT id, 1 FROM ruta;
 
 -- Docente (rol 2): inicio, docentes, grupos, semilleros y puentes (IDs: 1, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)

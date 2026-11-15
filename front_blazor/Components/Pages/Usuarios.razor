@@ -1,0 +1,211 @@
+@page "/usuarios"
+@using FrontInvestigacion.Servicios
+@inject ServicioUsuario Servicio
+
+<h2>Gestión de Usuarios y Roles</h2>
+
+@if (error != null) { <div class="alerta alerta-error">@error</div> }
+@if (mensajeExito != null) { <div class="alerta alerta-exito">@mensajeExito</div> }
+
+<div class="barra-acciones">
+    <span class="texto-pequeno">@usuarios.Count usuarios registrados</span>
+    @if (!creando) 
+    { 
+        <button class="boton boton-primario" @onclick="AbrirCrear">+ Agregar Usuario</button> 
+    }
+</div>
+
+@if (creando)
+{
+    <div class="formulario">
+        <h3>@(idEditando > 0 ? "Editar Usuario" : "Nuevo Usuario")</h3>
+        
+        <div class="campo">
+            <label>Username</label>
+            <input @bind="nuevo.Username" disabled="@(idEditando > 0)" />
+        </div>
+        
+        <div class="campo">
+            <label>Correo</label>
+            <input type="email" @bind="nuevo.Email" disabled="@(idEditando > 0)" />
+        </div>
+        
+        <div class="campo">
+            <label>Nombre Completo</label>
+            <input @bind="nuevo.NombreCompleto" />
+        </div>
+        
+        <div class="campo">
+            <label>Contraseña @(idEditando > 0 ? "(Dejar en blanco para no cambiar)" : "")</label>
+            <input type="password" @bind="nuevo.Password" placeholder="@(idEditando > 0 ? "Nueva clave..." : "Clave...")" />
+        </div>
+        
+        <div class="campo">
+            <label>Roles (Mantén Ctrl para elegir varios)</label>
+            <select multiple size="4" style="width: 100%; padding: 8px;" @onchange="CambiarRoles">
+                @foreach (var r in listaRoles)
+                {
+                    <option value="@r.Id" selected="@nuevo.RolesIds.Contains(r.Id)">@r.Nombre</option>
+                }
+            </select>
+        </div>
+
+        <div class="botones-formulario">
+            <button class="boton boton-exito" @onclick="Guardar" disabled="@guardando">
+                @(guardando ? "Guardando..." : "Guardar")
+            </button>
+            <button class="boton boton-secundario" @onclick="Cancelar" disabled="@guardando">Cancelar</button>
+        </div>
+    </div>
+}
+
+<table class="tabla">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Roles</th>
+            <th>Estado</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in usuarios)
+        {
+            <tr>
+                <td>@u.Id</td>
+                <td>@u.Username</td>
+                <td>@u.Email</td>
+                <td><strong>@u.RolesTexto</strong></td>
+                <td>@(u.Activo ? "Activo" : "Inactivo")</td>
+                <td class="acciones">
+                    @if (u.Activo)
+                    {
+                        <button class="boton boton-primario boton-pequeno" @onclick="() => AbrirEditar(u)">Editar</button>
+                        <button class="boton boton-peligro boton-pequeno" @onclick="() => Inactivar(u.Id)">Inactivar</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<ServicioUsuario.UsuarioDTO> usuarios = new();
+    private List<ServicioUsuario.RolDTO> listaRoles = new();
+    private bool creando = false;
+    private bool guardando = false;
+    private int idEditando = 0; // 0 = Crear, >0 = Editar
+    private string? error;
+    private string? mensajeExito;
+
+    private class UsuarioForm
+    {
+        public string Username { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string NombreCompleto { get; set; } = "";
+        public string Password { get; set; } = "";
+        public List<int> RolesIds { get; set; } = new();
+    }
+
+    private UsuarioForm nuevo = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await CargarDatos(); }
+        catch (Exception ex) { error = $"Error al inicializar: {ex.Message}"; }
+    }
+
+    private async Task CargarDatos()
+    {
+        var t1 = Servicio.ListarAsync();
+        var t2 = Servicio.ListarRolesAsync();
+        await Task.WhenAll(t1, t2);
+
+        if (t1.Result.Ok) usuarios = t1.Result.Datos ?? new();
+        else error = t1.Result.Errores.FirstOrDefault();
+
+        if (t2.Result.Ok) listaRoles = t2.Result.Datos ?? new();
+        else if (string.IsNullOrEmpty(error)) error = t2.Result.Errores.FirstOrDefault();
+    }
+
+    private void LimpiarMensajes()
+    {
+        error = null;
+        mensajeExito = null;
+    }
+
+    private void AbrirCrear()
+    {
+        LimpiarMensajes();
+        idEditando = 0;
+        nuevo = new UsuarioForm();
+        creando = true;
+    }
+
+        private void AbrirEditar(ServicioUsuario.UsuarioDTO u)
+    {
+        LimpiarMensajes();
+        idEditando = u.Id;
+        
+        // Lógica para preseleccionar los roles
+        var rolesAsignados = u.RolesTexto.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries);
+        
+        nuevo = new UsuarioForm
+        {
+            Username = u.Username,
+            Email = u.Email,
+            NombreCompleto = u.NombreCompleto ?? "",
+            Password = "", // Vacío para no cambiar la clave
+            RolesIds = listaRoles.Where(r => rolesAsignados.Contains(r.Nombre)).Select(r => r.Id).ToList()
+        };
+        creando = true;
+    }
+
+    private void Cancelar()
+    {
+        creando = false;
+        idEditando = 0;
+        LimpiarMensajes();
+    }
+
+    private void CambiarRoles(ChangeEventArgs e)
+    {
+        if (e.Value is string[] seleccionados)
+        {
+            nuevo.RolesIds = seleccionados.Select(int.Parse).ToList();
+        }
+    }
+
+    private async Task Guardar()
+    {
+        LimpiarMensajes();
+        guardando = true;
+
+        if (idEditando == 0)
+        {
+            // CREAR
+            var r = await Servicio.CrearAsync(nuevo);
+            if (r.Ok) { mensajeExito = "Usuario creado exitosamente."; creando = false; nuevo = new UsuarioForm(); await CargarDatos(); }
+            else error = r.Errores.FirstOrDefault();
+        }
+        else
+        {
+            // EDITAR
+            var r = await Servicio.ActualizarAsync(idEditando, nuevo);
+            if (r.Ok) { mensajeExito = "Usuario actualizado exitosamente."; creando = false; idEditando = 0; nuevo = new UsuarioForm(); await CargarDatos(); }
+            else error = r.Errores.FirstOrDefault();
+        }
+        
+        guardando = false;
+    }
+
+    private async Task Inactivar(int id)
+    {
+        LimpiarMensajes();
+        var r = await Servicio.EliminarAsync(id);
+        if (r.Ok) { mensajeExito = "Usuario inactivado exitosamente."; await CargarDatos(); }
+        else error = r.Errores.FirstOrDefault();
+    }
+}

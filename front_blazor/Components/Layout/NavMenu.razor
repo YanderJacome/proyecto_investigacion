@@ -28,6 +28,11 @@
             @if (TienePermiso("interfaz.ods-linea")) { <li><NavLink href="/ods-linea">ODS por Línea</NavLink></li> }
             @if (TienePermiso("interfaz.aa-linea")) { <li><NavLink href="/aa-linea">Áreas Aplicación por Línea</NavLink></li> }
         }
+
+        @if (TienePermiso("interfaz.usuarios"))
+{
+    <li><NavLink href="/usuarios">Usuarios y Roles</NavLink></li>
+}
     </ul>
 </nav>
 
