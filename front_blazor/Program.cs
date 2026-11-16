@@ -45,6 +45,8 @@ builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioAaLinea>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.EstadoSesion>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioSesion>();
 builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioUsuario>();
+//V4 Aplicativo
+builder.Services.AddScoped<FrontInvestigacion.Servicios.ServicioConsultas>();
 
 builder.WebHost.UseUrls("http://0.0.0.0:8071");
 
