@@ -106,6 +106,10 @@ builder.Services.AddScoped<IServicioSesion, ServicioSesion>();
 builder.Services.AddScoped<IRepositorioAcceso>(_ => new RepositorioAccesoSqlServer(cadenaConexion));
 builder.Services.AddScoped<IRepositorioUsuario>(_ => new RepositorioUsuarioSqlServer(cadenaConexion));
 
+// Fase 4 V4: Consultas
+builder.Services.AddScoped<IRepositorioConsultas>(_ => new RepositorioConsultasSqlServer(cadenaConexion));
+builder.Services.AddScoped<IServicioConsultas, ServicioConsultas>();
+
 // Controladores y Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
