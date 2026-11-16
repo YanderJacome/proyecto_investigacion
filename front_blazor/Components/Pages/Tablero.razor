@@ -1,0 +1,270 @@
+@page "/tablero"
+@using FrontInvestigacion.Servicios
+@inject ServicioConsultas Servicio
+
+<h2>Tablero de Investigación</h2>
+<p class="texto-pequeno">Las 10 consultas analíticas del sistema en tiempo real.</p>
+
+@if (cargando)
+{
+    <!-- NUEVO: skeleton de KPIs y tarjetas para evitar "salto" al cargar -->
+    <div class="grid-kpis">
+        @for (int i = 0; i < 4; i++)
+        {
+            <div class="kpi kpi-skeleton"></div>
+        }
+    </div>
+    <div class="grid-tablero">
+        @for (int i = 0; i < 10; i++)
+        {
+            <div class="tarjeta-tablero skeleton"></div>
+        }
+    </div>
+}
+else
+{
+    <!-- NUEVO: KPIs de resumen -->
+    <div class="grid-kpis">
+        <div class="kpi kpi-azul">
+            <span class="kpi-icono">🎓</span>
+            <span class="kpi-label">Docentes vinculados</span>
+            <span class="kpi-valor">@(error1 != null ? "—" : lista1.Select(d => d.Docente).Distinct().Count().ToString())</span>
+            <span class="kpi-detalle">
+                @(error1 != null ? "no se pudo cargar"
+                  : $"en {lista1.Select(d => d.Grupo).Distinct().Count()} grupos")
+            </span>
+        </div>
+
+        <div class="kpi kpi-verde">
+            <span class="kpi-icono">🌱</span>
+            <span class="kpi-label">Semilleros registrados</span>
+            <span class="kpi-valor">@(error2 != null ? "—" : lista2.Count.ToString())</span>
+            <span class="kpi-detalle">
+                @(error2 != null ? "no se pudo cargar"
+                  : $"en {lista2.Select(s => s.Grupo).Distinct().Count()} grupos")
+            </span>
+        </div>
+
+        <div class="kpi kpi-naranja">
+            <span class="kpi-icono">⚠️</span>
+            <span class="kpi-label">Líneas sin docentes</span>
+            <span class="kpi-valor">@(error7 != null ? "—" : lista7.Count.ToString())</span>
+            <span class="kpi-detalle">
+                @(error7 != null ? "no se pudo cargar"
+                  : lista7.Count == 0 ? "todas asignadas ✓"
+                  : "requieren asignación")
+            </span>
+        </div>
+
+        <div class="kpi kpi-rojo">
+            <span class="kpi-icono">🚫</span>
+            <span class="kpi-label">Grupos sin semilleros</span>
+            <span class="kpi-valor">@(error8 != null ? "—" : lista8.Count.ToString())</span>
+            <span class="kpi-detalle">
+                @(error8 != null ? "no se pudo cargar"
+                  : lista8.Count == 0 ? "todos con semillero ✓"
+                  : "requieren creación")
+            </span>
+        </div>
+    </div>
+
+    <div class="grid-tablero">
+
+        <!-- 1. Docentes por Grupo -->
+        <div class="tarjeta-tablero">
+            <h3>1. Docentes por Grupo <span class="badge">@lista1.Count</span></h3>
+            @if (error1 != null) { <div class="alerta alerta-error">@error1</div> }
+            else if (lista1.Count == 0) { <p class="estado-vacio">No hay docentes asignados.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var d in lista1.Take(6)) {
+                        <li><strong>@d.Docente</strong> - @d.Grupo (@d.Rol)</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 2. Semilleros por Grupo -->
+        <div class="tarjeta-tablero">
+            <h3>2. Semilleros por Grupo <span class="badge">@lista2.Count</span></h3>
+            @if (error2 != null) { <div class="alerta alerta-error">@error2</div> }
+            else if (lista2.Count == 0) { <p class="estado-vacio">No hay semilleros.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var s in lista2.Take(6)) {
+                        <li><strong>@s.Semillero</strong> (@s.Grupo)</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 3. Líneas de Docentes -->
+        <div class="tarjeta-tablero">
+            <h3>3. Líneas de Docentes <span class="badge">@lista3.Count</span></h3>
+            @if (error3 != null) { <div class="alerta alerta-error">@error3</div> }
+            else if (lista3.Count == 0) { <p class="estado-vacio">No hay líneas asignadas.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var d in lista3.Take(6)) {
+                        <li><strong>@d.Docente</strong> - @d.Linea</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 4. Semilleros por Línea -->
+        <div class="tarjeta-tablero">
+            <h3>4. Semilleros por Línea <span class="badge">@lista4.Count</span></h3>
+            @if (error4 != null) { <div class="alerta alerta-error">@error4</div> }
+            else if (lista4.Count == 0) { <p class="estado-vacio">No hay semilleros en líneas.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var s in lista4.Take(6)) {
+                        <li><strong>@s.Semillero</strong> - @s.Linea</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 5. Áreas por Línea -->
+        <div class="tarjeta-tablero">
+            <h3>5. Áreas por Línea <span class="badge">@lista5.Count</span></h3>
+            @if (error5 != null) { <div class="alerta alerta-error">@error5</div> }
+            else if (lista5.Count == 0) { <p class="estado-vacio">No hay áreas asociadas.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var a in lista5.Take(6)) {
+                        <li><strong>@a.Area</strong> (@a.GranArea) - @a.Linea</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 6. ODS por Línea -->
+        <div class="tarjeta-tablero">
+            <h3>6. ODS por Línea <span class="badge">@lista6.Count</span></h3>
+            @if (error6 != null) { <div class="alerta alerta-error">@error6</div> }
+            else if (lista6.Count == 0) { <p class="estado-vacio">No hay ODS asociados.</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var o in lista6.Take(6)) {
+                        <li><strong>@o.Ods</strong> - @o.Linea</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 7. Líneas sin Docentes -->
+        <div class="tarjeta-tablero alerta-tarjeta">
+            <h3>7. Líneas sin Docentes <span class="badge">@lista7.Count</span></h3>
+            @if (error7 != null) { <div class="alerta alerta-error">@error7</div> }
+            else if (lista7.Count == 0) { <p class="estado-vacio">Buena noticia: todas las líneas tienen docentes (0 filas).</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var l in lista7) {
+                        <li><strong>@l.Linea</strong> - @l.Descripcion</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 8. Grupos sin Semilleros -->
+        <div class="tarjeta-tablero alerta-tarjeta">
+            <h3>8. Grupos sin Semilleros <span class="badge">@lista8.Count</span></h3>
+            @if (error8 != null) { <div class="alerta alerta-error">@error8</div> }
+            else if (lista8.Count == 0) { <p class="estado-vacio">Buena noticia: todos los grupos tienen semilleros (0 filas).</p> }
+            else {
+                <ul class="lista-tablero">
+                    @foreach (var g in lista8) {
+                        <li><strong>@g.Grupo</strong> (@g.Ambito)</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <!-- 9. Alcance de Usuarios (Barras) -->
+        <div class="tarjeta-tablero">
+            <h3>9. Alcance de Usuarios <span class="badge">@lista9.Count</span></h3>
+            @if (error9 != null) { <div class="alerta alerta-error">@error9</div> }
+            else if (lista9.Count == 0) { <p class="estado-vacio">No hay usuarios registrados.</p> }
+            else {
+                var maxInterfaces = Math.Max(lista9.Max(u => u.Interfaces), 1);
+                @foreach (var u in lista9) {
+                    <div class="fila-barra">
+                        <span>@u.Email (@u.SusRoles)</span>
+                        <div class="barra-fondo">
+                            <div class="barra-relleno" style="width: @( (u.Interfaces * 100) / maxInterfaces )%;"></div>
+                        </div>
+                        <span class="texto-barra">@u.Interfaces interfaces</span>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- 10. Universidades con Grupos (Barras) -->
+        <div class="tarjeta-tablero">
+            <h3>10. Universidades con Grupos <span class="badge">@lista10.Count</span></h3>
+            @if (error10 != null) { <div class="alerta alerta-error">@error10</div> }
+            else if (lista10.Count == 0) { <p class="estado-vacio">No hay grupos en universidades.</p> }
+            else {
+                var maxGrupos = Math.Max(lista10.Max(u => u.TotalGrupos), 1);
+                @foreach (var u in lista10) {
+                    <div class="fila-barra">
+                        <span>@u.Universidad</span>
+                        <div class="barra-fondo">
+                            <div class="barra-relleno" style="width: @( (u.TotalGrupos * 100) / maxGrupos )%;"></div>
+                        </div>
+                        <span class="texto-barra">@u.TotalGrupos grupos</span>
+                    </div>
+                }
+            }
+        </div>
+
+    </div>
+}
+
+@code {
+    private bool cargando = true;
+
+    private List<ServicioConsultas.DocenteGrupoDto> lista1 = new();
+    private List<ServicioConsultas.SemilleroGrupoDto> lista2 = new();
+    private List<ServicioConsultas.LineaDocenteDto> lista3 = new();
+    private List<ServicioConsultas.SemilleroLineaDto> lista4 = new();
+    private List<ServicioConsultas.AreaLineaDto> lista5 = new();
+    private List<ServicioConsultas.OdsLineaDto> lista6 = new();
+    private List<ServicioConsultas.LineaSinDocenteDto> lista7 = new();
+    private List<ServicioConsultas.GrupoSinSemilleroDto> lista8 = new();
+    private List<ServicioConsultas.AlcanceUsuarioDto> lista9 = new();
+    private List<ServicioConsultas.UniversidadGrupoDto> lista10 = new();
+
+    private string? error1, error2, error3, error4, error5, error6, error7, error8, error9, error10;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var t1 = Servicio.ObtenerAsync<ServicioConsultas.DocenteGrupoDto>("docentes-por-grupo");
+        var t2 = Servicio.ObtenerAsync<ServicioConsultas.SemilleroGrupoDto>("semilleros-por-grupo");
+        var t3 = Servicio.ObtenerAsync<ServicioConsultas.LineaDocenteDto>("lineas-de-docentes");
+        var t4 = Servicio.ObtenerAsync<ServicioConsultas.SemilleroLineaDto>("semilleros-por-linea");
+        var t5 = Servicio.ObtenerAsync<ServicioConsultas.AreaLineaDto>("areas-por-linea");
+        var t6 = Servicio.ObtenerAsync<ServicioConsultas.OdsLineaDto>("ods-por-linea");
+        var t7 = Servicio.ObtenerAsync<ServicioConsultas.LineaSinDocenteDto>("lineas-sin-docentes");
+        var t8 = Servicio.ObtenerAsync<ServicioConsultas.GrupoSinSemilleroDto>("grupos-sin-semilleros");
+        var t9 = Servicio.ObtenerAsync<ServicioConsultas.AlcanceUsuarioDto>("alcance-de-usuarios");
+        var t10 = Servicio.ObtenerAsync<ServicioConsultas.UniversidadGrupoDto>("universidades-con-grupos");
+
+        await Task.WhenAll(t1, t2, t3, t4, t5, t6, t7, t8, t9, t10);
+
+        if (t1.Result.Ok) lista1 = t1.Result.Datos!; else error1 = t1.Result.Error;
+        if (t2.Result.Ok) lista2 = t2.Result.Datos!; else error2 = t2.Result.Error;
+        if (t3.Result.Ok) lista3 = t3.Result.Datos!; else error3 = t3.Result.Error;
+        if (t4.Result.Ok) lista4 = t4.Result.Datos!; else error4 = t4.Result.Error;
+        if (t5.Result.Ok) lista5 = t5.Result.Datos!; else error5 = t5.Result.Error;
+        if (t6.Result.Ok) lista6 = t6.Result.Datos!; else error6 = t6.Result.Error;
+        if (t7.Result.Ok) lista7 = t7.Result.Datos!; else error7 = t7.Result.Error;
+        if (t8.Result.Ok) lista8 = t8.Result.Datos!; else error8 = t8.Result.Error;
+        if (t9.Result.Ok) lista9 = t9.Result.Datos!; else error9 = t9.Result.Error;
+        if (t10.Result.Ok) lista10 = t10.Result.Datos!; else error10 = t10.Result.Error;
+
+        cargando = false;
+    }
+}
