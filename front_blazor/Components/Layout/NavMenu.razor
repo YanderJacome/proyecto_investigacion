@@ -5,7 +5,12 @@
 <nav class="menu">
     <h1 class="menu-titulo">Investigación</h1>
     <ul>
-        @if (TienePermiso("interfaz.inicio")) { <li><NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink></li> }
+        @if (TienePermiso("interfaz.inicio")) 
+        { 
+            <li><NavLink href="/tablero">📊 Tablero</NavLink></li>
+            <li><NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink></li> 
+        }
+        
         @if (TienePermiso("interfaz.areas-conocimiento")) { <li><NavLink href="/areas-de-conocimiento">Áreas de conocimiento</NavLink></li> }
         @if (TienePermiso("interfaz.ods")) { <li><NavLink href="/ods">ODS</NavLink></li> }
         @if (TienePermiso("interfaz.areas-aplicacion")) { <li><NavLink href="/areas-aplicacion">Áreas de aplicación</NavLink></li> }
@@ -30,9 +35,10 @@
         }
 
         @if (TienePermiso("interfaz.usuarios"))
-{
-    <li><NavLink href="/usuarios">Usuarios y Roles</NavLink></li>
-}
+        {
+            <li style="margin-top: 1rem; font-weight: bold; color: #888; font-size: 0.9em;">Administración</li>
+            <li><NavLink href="/usuarios">Usuarios y Roles</NavLink></li>
+        }
     </ul>
 </nav>
 
