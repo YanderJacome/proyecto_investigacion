@@ -538,3 +538,444 @@ h3 { color: #27ae60; }
     transform: scale(1.1);
     color: #2c3e50;
 }
+
+/* =========================================
+   ESTILOS DEL TABLERO (FASE 6 - v4)
+   ========================================= */
+
+:root {
+    --tablero-primary: #3498db;
+    --tablero-primary-dark: #2471a3;
+    --tablero-primary-light: #5dade2;
+    --tablero-alerta: #f39c12;
+    --tablero-alerta-dark: #b9770e;
+    --tablero-alerta-light: #f5b041;
+    --tablero-texto: #2c3e50;
+    --tablero-texto-suave: #7f8c8d;
+    --tablero-borde: #ecf0f1;
+    --tablero-borde-suave: #f4f6f8;
+    --tablero-fondo-tarjeta: #ffffff;
+    --tablero-fondo-barra: #eef2f5;
+    --tablero-sombra: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+    --tablero-sombra-hover: 0 4px 8px rgba(0,0,0,0.06), 0 12px 24px rgba(0,0,0,0.08);
+    --tablero-radio: 12px;
+}
+
+/* =========================================
+   GRID DEL TABLERO
+   ========================================= */
+.grid-tablero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+}
+
+/* =========================================
+   TARJETAS
+   ========================================= */
+.tarjeta-tablero {
+    position: relative;
+    background: var(--tablero-fondo-tarjeta);
+    padding: 22px 24px 20px;
+    border-radius: var(--tablero-radio);
+    box-shadow: var(--tablero-sombra);
+    border-top: 4px solid var(--tablero-primary);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Brillo decorativo en la esquina superior derecha */
+.tarjeta-tablero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle at top right,
+                rgba(52, 152, 219, 0.08),
+                transparent 70%);
+    pointer-events: none;
+}
+
+.tarjeta-tablero:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tablero-sombra-hover);
+}
+
+/* Cabecera de cada tarjeta */
+.tarjeta-tablero h3 {
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--tablero-texto);
+    letter-spacing: 0.01em;
+    border-bottom: 1px solid var(--tablero-borde);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Badge de conteo (opcional, ver nota al final) */
+.tarjeta-tablero h3 .badge {
+    margin-left: auto;
+    background: rgba(52, 152, 219, 0.12);
+    color: var(--tablero-primary-dark);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    min-width: 26px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+}
+
+/* =========================================
+   TARJETAS DE ALERTA (consultas 7 y 8)
+   ========================================= */
+.tarjeta-tablero.alerta-tarjeta {
+    border-top-color: var(--tablero-alerta);
+}
+
+.tarjeta-tablero.alerta-tarjeta::before {
+    background: radial-gradient(circle at top right,
+                rgba(243, 156, 18, 0.10),
+                transparent 70%);
+}
+
+.tarjeta-tablero.alerta-tarjeta h3 .badge {
+    background: rgba(243, 156, 18, 0.15);
+    color: var(--tablero-alerta-dark);
+}
+
+/* =========================================
+   LISTAS
+   ========================================= */
+.lista-tablero {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9em;
+}
+
+.lista-tablero li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 0;
+    color: #34495e;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--tablero-borde-suave);
+}
+
+/* Viñeta como punto de color */
+.lista-tablero li::before {
+    content: "";
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tablero-primary);
+    opacity: 0.7;
+    transform: translateY(-2px);
+}
+
+.alerta-tarjeta .lista-tablero li::before {
+    background: var(--tablero-alerta);
+}
+
+.lista-tablero li:last-child {
+    border-bottom: none;
+}
+
+/* =========================================
+   FILAS DE BARRA (consultas 9 y 10)
+   Usa CSS Grid para reorganizar el HTML actual:
+       [label]         [valor]
+       [====== barra ======]
+   ========================================= */
+.fila-barra {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "label value"
+        "bar   bar";
+    gap: 6px 12px;
+    margin-bottom: 16px;
+    align-items: center;
+}
+
+.fila-barra:last-child {
+    margin-bottom: 0;
+}
+
+.fila-barra > span:first-child {
+    grid-area: label;
+    font-size: 0.85em;
+    color: var(--tablero-texto);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fila-barra > .barra-fondo {
+    grid-area: bar;
+}
+
+.fila-barra > .texto-barra {
+    grid-area: value;
+    font-size: 0.82em;
+    font-weight: 700;
+    color: var(--tablero-texto);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* =========================================
+   BARRAS
+   ========================================= */
+.barra-fondo {
+    width: 100%;
+    background: var(--tablero-fondo-barra);
+    border-radius: 8px;
+    height: 22px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.barra-relleno {
+    height: 100%;
+    border-radius: 8px;
+    position: relative;
+    min-width: 4px;
+    background: linear-gradient(90deg,
+                var(--tablero-primary) 0%,
+                var(--tablero-primary-light) 100%);
+    /* Animación: crece desde 0 hasta su width inline */
+    animation: crecerBarra 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* Brillo superior sutil sobre la barra */
+.barra-relleno::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg,
+                rgba(255,255,255,0.28) 0%,
+                rgba(255,255,255,0) 60%);
+    pointer-events: none;
+}
+
+.alerta-tarjeta .barra-relleno {
+    background: linear-gradient(90deg,
+                var(--tablero-alerta) 0%,
+                var(--tablero-alerta-light) 100%);
+}
+
+@keyframes crecerBarra {
+    from { width: 0; }
+}
+
+/* =========================================
+   ESTADOS: vacío, error, carga, skeleton
+   ========================================= */
+.estado-vacio {
+    margin: 0;
+    padding: 22px 16px;
+    text-align: center;
+    font-size: 0.88em;
+    font-style: italic;
+    color: var(--tablero-texto-suave);
+    background: #f8fafb;
+    border-radius: 8px;
+}
+
+.alerta.alerta-error {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 0.85em;
+    color: #c0392b;
+    background: #fdecea;
+    border-left: 3px solid #c0392b;
+    border-radius: 8px;
+    line-height: 1.5;
+}
+
+.cargando {
+    margin-top: 24px;
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--tablero-texto-suave);
+    font-size: 0.95em;
+}
+
+/* Skeleton loader opcional (ver nota al final) */
+.skeleton {
+    min-height: 200px;
+    border-top-color: transparent !important;
+    background: linear-gradient(90deg,
+                #f0f3f5 25%,
+                #e6eaee 50%,
+                #f0f3f5 75%);
+    background-size: 200% 100%;
+    animation: brilloSkeleton 1.4s infinite;
+}
+
+@keyframes brilloSkeleton {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* =========================================
+   TEXTO AUXILIAR DE LA PÁGINA
+   ========================================= */
+.texto-pequeno {
+    color: var(--tablero-texto-suave);
+    font-size: 0.9em;
+    margin: 4px 0 0;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+@media (max-width: 480px) {
+    .grid-tablero {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .tarjeta-tablero {
+        padding: 18px;
+    }
+    .barra-fondo {
+        height: 20px;
+    }
+}
+
+/* =========================================
+   KPIs DE RESUMEN (cabecera del tablero)
+   ========================================= */
+.grid-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-top: 24px;
+    margin-bottom: 8px;
+}
+
+.kpi {
+    position: relative;
+    background: var(--tablero-fondo-tarjeta);
+    padding: 18px 20px 16px;
+    border-radius: var(--tablero-radio);
+    box-shadow: var(--tablero-sombra);
+    border-left: 5px solid var(--kpi-acento);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: kpiEntrada 0.45s ease both;
+}
+
+/* Halo de color suave en la esquina inferior */
+.kpi::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at bottom left,
+                var(--kpi-fondo) 0%,
+                transparent 65%);
+    pointer-events: none;
+}
+
+.kpi:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--tablero-sombra-hover);
+}
+
+.kpi-icono {
+    font-size: 1.5em;
+    line-height: 1;
+    position: relative;
+    z-index: 1;
+}
+
+.kpi-label {
+    font-size: 0.75em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--kpi-acento);
+    position: relative;
+    z-index: 1;
+}
+
+.kpi-valor {
+    font-size: 2.3em;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--tablero-texto);
+    font-variant-numeric: tabular-nums;
+    position: relative;
+    z-index: 1;
+    letter-spacing: -0.02em;
+}
+
+.kpi-detalle {
+    font-size: 0.78em;
+    color: var(--tablero-texto-suave);
+    position: relative;
+    z-index: 1;
+}
+
+/* Paleta de las 4 variantes */
+.kpi-azul    { --kpi-acento: #3498db; --kpi-fondo: #eaf4fc; }
+.kpi-verde   { --kpi-acento: #27ae60; --kpi-fondo: #eafaf1; }
+.kpi-naranja { --kpi-acento: #f39c12; --kpi-fondo: #fef5e7; }
+.kpi-rojo    { --kpi-acento: #e74c3c; --kpi-fondo: #fdedec; }
+
+/* Entrada escalonada */
+.kpi:nth-child(1) { animation-delay: 0.05s; }
+.kpi:nth-child(2) { animation-delay: 0.10s; }
+.kpi:nth-child(3) { animation-delay: 0.15s; }
+.kpi:nth-child(4) { animation-delay: 0.20s; }
+
+@keyframes kpiEntrada {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive: en móvil, 2 columnas primero, luego 1 */
+@media (max-width: 640px) {
+    .grid-kpis {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .kpi { padding: 14px 16px; }
+    .kpi-valor { font-size: 1.8em; }
+}
+
+@media (max-width: 400px) {
+    .grid-kpis { grid-template-columns: 1fr; }
+}
+
+/* Skeleton específico de KPIs (más bajo que las tarjetas) */
+.kpi.kpi-skeleton {
+    min-height: 110px;
+    border-left-color: transparent !important;
+    background: linear-gradient(90deg, #f0f3f5 25%, #e6eaee 50%, #f0f3f5 75%);
+    background-size: 200% 100%;
+    animation: brilloSkeleton 1.4s infinite;
+}
+
+/* Asegurar que el .skeleton de tarjetas no choque con el borde-top de alerta */
+.tarjeta-tablero.skeleton {
+    border-top-color: transparent !important;
+}
