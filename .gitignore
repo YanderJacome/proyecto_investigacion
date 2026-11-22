@@ -17,3 +17,9 @@ obj/
 # Python
 __pycache__/
 *.pyc
+
+# Configuración de producción con credenciales reales — NO versionar
+appsettings.Production.json
+
+# Archivos de compilación
+publish/

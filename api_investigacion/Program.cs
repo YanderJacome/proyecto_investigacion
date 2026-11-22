@@ -5,11 +5,15 @@ using ApiInvestigacion.Repositorios;
 using ApiInvestigacion.Servicios;
 using Microsoft.AspNetCore.Mvc;
 using ApiInvestigacion.Modelos;
-using Microsoft.OpenApi.Models; // <--- NUEVO
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.WebHost.UseUrls("http://0.0.0.0:8070");
+// 1. CORREGIDO: El puerto fijo solo se usa en Docker/Local (Desarrollo)
+if (builder.Environment.IsDevelopment())
+{
+    builder.WebHost.UseUrls("http://0.0.0.0:8070");
+}
 
 // ---------------------------------------------------------------------------
 // Cadena de conexión
@@ -38,14 +42,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = jwtConfig.Issuer,
             ValidAudience = jwtConfig.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtConfig.Key)),
-            ClockSkew = TimeSpan.Zero // Sin 5 minutos de gracia
+            ClockSkew = TimeSpan.Zero
         };
 
         options.Events = new JwtBearerEvents
         {
             OnChallenge = context =>
             {
-                context.HandleResponse(); // Evita el 401 vacío por defecto
+                context.HandleResponse();
                 context.Response.StatusCode = 401;
                 context.Response.ContentType = "application/json";
                 var result = System.Text.Json.JsonSerializer.Serialize(new { estado = 401, mensaje = "No hay una sesion valida. Inicie sesion." });
@@ -114,36 +118,37 @@ builder.Services.AddScoped<IServicioConsultas, ServicioConsultas>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// ---------------------------------------------------------------------------
-// CONFIGURACIÓN DE SWAGGER CON JWT (Fase 4)
-// ---------------------------------------------------------------------------
-builder.Services.AddSwaggerGen(options =>
+// 2. CORREGIDO: Swagger solo se configura en Desarrollo
+if (builder.Environment.IsDevelopment())
 {
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    builder.Services.AddSwaggerGen(options =>
     {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Ingrese el token JWT. Ejemplo: eyJhbGciOiJIUzI1NiIs..."
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
-            new OpenApiSecurityScheme
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "Bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Ingrese el token JWT. Ejemplo: eyJhbGciOiJIUzI1NiIs..."
+        });
+
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
             {
-                Reference = new OpenApiReference
+                new OpenApiSecurityScheme
                 {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            new List<string>()
-        }
+                    Reference = new OpenApiReference
+                    {
+                        Type = ReferenceType.SecurityScheme,
+                        Id = "Bearer"
+                    }
+                },
+                new List<string>()
+            }
+        });
     });
-});
+}
 
 // ---------------------------------------------------------------------------
 // El 422 personalizado
@@ -169,8 +174,12 @@ builder.Services.Configure<ApiBehaviorOptions>(opciones =>
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+// 3. CORREGIDO: Middleware de Swagger solo en Desarrollo
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 // Middleware de autenticación y autorización
 app.UseAuthentication(); // Primero: ¿Quién es?
@@ -178,12 +187,12 @@ app.UseAuthorization();  // Segundo: ¿Puede?
 
 app.MapControllers();
 
-// Diagnóstico
+// 4. CORREGIDO: El endpoint raíz ya no menciona Swagger si está en Producción
 app.MapGet("/", () => new
 {
     mensaje = "API Investigación — catálogos del módulo",
     version = "v2",
-    contratos = "/swagger"
+    contratos = app.Environment.IsDevelopment() ? "/swagger" : "No disponibles en producción"
 });
 
 app.Run();

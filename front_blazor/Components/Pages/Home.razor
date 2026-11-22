@@ -13,7 +13,7 @@
 
 <div class="hero">
     <h1>Módulo de Investigación</h1>
-    <p class="subtitulo">Sistema de gestión de catálogos · Versión 3</p>
+    <p class="subtitulo">Sistema de gestión de catálogos · Versión 4</p>
     <p class="descripcion">
         Desde aquí puede acceder a los recursos permitidos para su rol. 
         Los contadores se actualizan en tiempo real.
@@ -26,6 +26,19 @@
 }
 else
 {
+     @* ── NUEVA SECCIÓN: TABLERO (V4) ── *@
+    @if (TienePermiso("interfaz.inicio"))
+    {
+        <h3 class="seccion-titulo">Analítica y Reportes (v4)</h3>
+        <div class="tarjetas">
+            <a href="/tablero" class="tarjeta">
+                <div class="tarjeta-icono">📊</div>
+                <div class="tarjeta-titulo">Tablero de Investigación</div>
+                <div class="tarjeta-info">10 consultas analíticas</div>
+            </a>
+        </div>
+    }
+
     @if (TienePermiso("interfaz.areas-conocimiento") || TienePermiso("interfaz.ods") || TienePermiso("interfaz.areas-aplicacion") || TienePermiso("interfaz.terminos-clave") || TienePermiso("interfaz.universidades") || TienePermiso("interfaz.lineas-investigacion"))
     {
         <h3 class="seccion-titulo">Catálogos Base (v1)</h3>
